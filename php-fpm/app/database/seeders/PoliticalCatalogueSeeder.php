@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\Candidate;
 use App\Models\GeneralTheme;
+use App\Models\Party;
+use App\Models\Proposal;
 use App\Models\Theme;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -14,24 +17,55 @@ class PoliticalCatalogueSeeder extends Seeder
      */
     public function run(): void
     {
+        $partiesCandidates = ['Bleu' => 'Baleine', 'Rouge' => 'Lenine', 'Verts' => 'Hulo'];
+        $candidates = [];
+        foreach ($partiesCandidates as $party => $candidate) {
+            $currentParty = Party::factory()->create(['name' => $party]);
+            $currentCandidate = Candidate::factory()->create(
+                [
+                    'party_id' => $currentParty,
+                    'first_name' => $candidate,
+                ]
+            );
+            $candidates[] = $currentCandidate;
+            // Proposal::factory(10)->create("candidate_id" =>)
+
+        }
+
         $catalogue = [
             'Finances publiques' => [
-                'Économies & hausses de dépenses', 'Dette & déficit', 'Fiscalité', 'Secteur bancaire & finance',
+                'Économies & hausses de dépenses',
+                'Dette & déficit',
+                'Fiscalité',
+                'Secteur bancaire & finance',
             ],
             'Intérieur & Justice' => [
-                'Immigration', 'Justice & pénitentiaire', 'Lutte contre le narcotrafic', 'Sécurité intérieure', 'Outre-mer',
+                'Immigration',
+                'Justice & pénitentiaire',
+                'Lutte contre le narcotrafic',
+                'Sécurité intérieure',
+                'Outre-mer',
             ],
             'Social & Solidarité' => [
-                'Allocations & prestations sociales', 'Santé', 'Culture', 'Logement', 'Transports',
+                'Allocations & prestations sociales',
+                'Santé',
+                'Culture',
+                'Logement',
+                'Transports',
             ],
             'Travail & Retraites' => [
-                'Emploi & travail', 'Système de retraite', 'Industrie & relocalisation', 'Entreprises',
+                'Emploi & travail',
+                'Système de retraite',
+                'Industrie & relocalisation',
+                'Entreprises',
             ],
             'Environnement' => ['Énergie', 'Écologie', 'Agriculture'],
             'Europe & international' => ['Affaires étrangères & diplomatie', 'Union Européenne'],
             'Gouvernance & République' => [
-                'Démocratie, élections & pouvoir législatif', 'Égalité, laïcité & droits individuels',
-                'Numérique & IA', 'Recherche & science',
+                'Démocratie, élections & pouvoir législatif',
+                'Égalité, laïcité & droits individuels',
+                'Numérique & IA',
+                'Recherche & science',
             ],
             'Réformes de l’État' => ['Administrations & opérateurs', 'Fonction publique'],
             'Éducation & Jeunesse' => ['Services de la petite enfance', 'Éducation nationale', 'Enseignement supérieur'],
@@ -48,7 +82,7 @@ class PoliticalCatalogueSeeder extends Seeder
             );
 
             foreach ($themes as $themeOrder => $themeName) {
-                Theme::query()->updateOrCreate(
+                $currentTheme = Theme::query()->updateOrCreate(
                     ['slug' => Str::slug($themeName)],
                     [
                         'general_theme_id' => $generalTheme->id,
@@ -57,6 +91,14 @@ class PoliticalCatalogueSeeder extends Seeder
                         'is_active' => true,
                     ],
                 );
+                foreach ($candidates as $candidate) {
+                    Proposal::factory(10)->create(
+                        [
+                            'candidate_id' => $candidate,
+                            'theme_id' => $currentTheme,
+                        ]
+                    );
+                }
             }
         }
     }

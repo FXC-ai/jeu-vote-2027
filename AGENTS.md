@@ -1,5 +1,1 @@
-Interdiction formelle de modifier quoique ce soit dans ce projet sans l'autorisation explicit donné par la phrase : "Tu peux coder."
-
-Relire les fichiers utiles à la réslution de probleme avant de repondre.
-
-Présenter les solutions comme des hypotheses et non pas comme la vérité absolu.
+Pour toute tâche qui touche php-fpm/app, lire php-fpm/app/AGENTS.md et les SKILL.md pertinents dans php-fpm/app/.agents/skills/ avant de commencer le TDD ou de modifier des fichiers. Appliquer laravel-best-practices aux changements PHP et testing-best-practices à la conception ou à la revue des tests. Sélectionner les autres skills selon le périmètre. Transmettre les mêmes consignes à l’agent chargé de la revue.
