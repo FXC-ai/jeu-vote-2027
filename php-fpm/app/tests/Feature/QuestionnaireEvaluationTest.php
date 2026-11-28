@@ -51,7 +51,6 @@ it('rejects invalid scores without creating an answer', function (mixed $score) 
 it('protects the evaluation and excludes out-of-scope proposals', function () {
     $proposal = Proposal::factory()->inactive()->create();
     $theme = $proposal->theme;
-    $other = Proposal::factory()->create();
     $rate = route('questionnaires.rate', [$theme, $proposal]);
     $complete = route('questionnaires.validate', $theme);
     $this->get(route('questionnaires.show', $theme))->assertRedirect(route('login'));
@@ -59,9 +58,10 @@ it('protects the evaluation and excludes out-of-scope proposals', function () {
     $this->post($complete)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create());
     $this->put($rate, ['score' => 1])->assertNotFound();
-    $this->put(route('questionnaires.rate', [$theme, $other]), ['score' => 1])->assertNotFound();
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'Hors périmètre'));
+    $other = Proposal::factory()->create();
+    $this->put(route('questionnaires.rate', [$theme, $other]), ['score' => 1])->assertNotFound();
     $this->post($complete)->assertSessionHasErrors('questionnaire');
     $theme->generalTheme()->update(['is_active' => false]);
     $this->get(route('questionnaires.show', $theme))->assertNotFound();
