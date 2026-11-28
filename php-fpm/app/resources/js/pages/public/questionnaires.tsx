@@ -1,8 +1,16 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+
+import { show } from '@/routes/questionnaires';
 
 type GeneralTheme = {
     name: string;
-    questionnaires: { name: string; activeProposalCount: number }[];
+    questionnaires: {
+        id: number;
+        name: string;
+        activeProposalCount: number;
+        rated: number | null;
+        status: string | null;
+    }[];
 };
 
 export default function Questionnaires({
@@ -22,9 +30,7 @@ export default function Questionnaires({
                 </h1>
                 <p className="mt-4 text-lg leading-8 text-stone-600">
                     Chaque questionnaire rassemble les propositions actives d’un
-                    thème. Les textes, candidats, partis et sources ne sont pas
-                    affichés ici : ils sont révélés après validation du
-                    questionnaire.
+                    thème.
                 </p>
             </header>
             {generalThemes.length === 0 ? (
@@ -50,13 +56,33 @@ export default function Questionnaires({
                                 {generalTheme.questionnaires.map(
                                     (questionnaire) => (
                                         <li
-                                            key={questionnaire.name}
+                                            key={questionnaire.id}
                                             className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3"
                                         >
                                             <span className="font-medium">
-                                                {questionnaire.name}
+                                                {questionnaire.status &&
+                                                questionnaire.activeProposalCount >
+                                                    0 ? (
+                                                    <Link
+                                                        className="text-emerald-800 underline"
+                                                        href={show(
+                                                            questionnaire.id,
+                                                        )}
+                                                    >
+                                                        {questionnaire.name}
+                                                    </Link>
+                                                ) : (
+                                                    questionnaire.name
+                                                )}
                                             </span>
                                             <span className="shrink-0 text-sm text-stone-600">
+                                                {questionnaire.status && (
+                                                    <>
+                                                        {questionnaire.status} ·{' '}
+                                                        {questionnaire.rated}{' '}
+                                                        /{' '}
+                                                    </>
+                                                )}
                                                 {
                                                     questionnaire.activeProposalCount
                                                 }{' '}

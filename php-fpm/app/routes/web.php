@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\QuestionnaireCatalogController;
+use App\Http\Controllers\QuestionnaireEvaluationController;
 use App\Http\Controllers\SharedProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,9 @@ Route::post('/shared-profile', [SharedProfileController::class, 'store'])
 Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->name('shared-profile.destroy');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('questionnaires/{theme}', [QuestionnaireEvaluationController::class, 'show'])->name('questionnaires.show');
+    Route::put('questionnaires/{theme}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('questionnaires.rate');
+    Route::post('questionnaires/{theme}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('questionnaires.validate');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
