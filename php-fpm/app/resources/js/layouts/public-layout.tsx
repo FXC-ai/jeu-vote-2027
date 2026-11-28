@@ -1,14 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
 import { PropsWithChildren } from 'react';
-import { about, faq, home } from '@/routes';
+import { about, dashboard, faq, home, login } from '@/routes';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
 import { index as questionnaires } from '@/routes/questionnaires';
 
 export default function PublicLayout({ children }: PropsWithChildren) {
-    const { name, launchYear } = usePage().props as unknown as {
+    const { name, launchYear, auth } = usePage().props as unknown as {
         name: string;
         launchYear: number;
+        auth: { user: { id: number } | null };
     };
 
     return (
@@ -66,6 +67,12 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                             href={contact()}
                         >
                             Contact
+                        </Link>
+                        <Link
+                            className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                            href={auth.user ? dashboard() : login()}
+                        >
+                            Profil
                         </Link>
                     </nav>
                 </div>

@@ -18,8 +18,7 @@ test('profile information can be updated', function () {
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'login' => 'test-user',
         ]);
 
     $response
@@ -28,36 +27,33 @@ test('profile information can be updated', function () {
 
     $user->refresh();
 
-    expect($user->name)->toBe('Test User');
-    expect($user->email)->toBe('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->login)->toBe('test-user');
 });
 
-test('email is stored in lowercase so the user can still log in', function () {
+test('login is stored in lowercase so the user can still log in', function () {
     $user = User::factory()->create();
 
     $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => 'Test@Example.com',
+            'login' => 'Test-Profil',
         ])
         ->assertSessionHasNoErrors();
 
-    expect($user->refresh()->email)->toBe('test@example.com');
+    expect($user->refresh()->login)->toBe('test-profil');
 
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'email' => 'Test@Example.com',
+        'login' => 'Test-Profil',
         'password' => 'password',
     ]);
 
     $this->assertAuthenticatedAs($user);
 });
 
-test('email must be unique regardless of case', function () {
-    User::factory()->create(['email' => 'taken@example.com']);
+test('login must be unique regardless of case', function () {
+    User::factory()->create(['login' => 'taken']);
 
     $user = User::factory()->create();
 
@@ -65,23 +61,21 @@ test('email must be unique regardless of case', function () {
         ->actingAs($user)
         ->from(route('profile.edit'))
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => 'Taken@Example.com',
+            'login' => 'Taken',
         ]);
 
     $response
-        ->assertSessionHasErrors('email')
+        ->assertSessionHasErrors('login')
         ->assertRedirect(route('profile.edit'));
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('legacy email metadata is preserved when updating the login', function () {
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
         ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => $user->email,
+            'login' => 'nouveau-login',
         ]);
 
     $response
@@ -123,4 +117,20 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('comparison is disabled by default and the owner can set it in either direction', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $this->get(route('profile.edit'))->assertInertia(fn ($page) => $page
+        ->where('auth.user.allows_comparison', false));
+
+    foreach ([true, false] as $allowed) {
+        $this->patch(route('profile.comparison.update'), ['allows_comparison' => $allowed])
+            ->assertRedirect(route('profile.edit'));
+
+        $this->get(route('profile.edit'))->assertInertia(fn ($page) => $page
+            ->where('auth.user.allows_comparison', $allowed));
+    }
 });

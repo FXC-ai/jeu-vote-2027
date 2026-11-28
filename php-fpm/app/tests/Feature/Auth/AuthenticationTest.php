@@ -13,7 +13,7 @@ test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->login,
         'password' => 'password',
     ]);
 
@@ -25,7 +25,7 @@ test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->login,
         'password' => 'wrong-password',
     ]);
 
@@ -45,12 +45,23 @@ test('users can logout', function () {
 test('users are rate limited', function () {
     $user = User::factory()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    RateLimiter::increment(md5('login'.implode('|', [$user->login, '127.0.0.1'])), amount: 5);
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->login,
         'password' => 'wrong-password',
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('legacy users can sign in with their previous identifier until they choose a login', function () {
+    $user = User::factory()->create(['login' => null, 'email' => 'ancien@example.com']);
+
+    $this->post(route('login.store'), [
+        'login' => 'ancien@example.com',
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($user);
 });

@@ -6,6 +6,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\QuestionnaireCatalogController;
+use App\Http\Controllers\SharedProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PublicHomeController::class)->name('home');
@@ -17,6 +18,12 @@ Route::get('/contact', [ContactController::class, 'index'])->name('contact.index
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('contact.store');
+
+Route::get('/shared-profile', [SharedProfileController::class, 'show'])->name('shared-profile.show');
+Route::post('/shared-profile', [SharedProfileController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('shared-profile.store');
+Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->name('shared-profile.destroy');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
