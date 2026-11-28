@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { index, rate, validate } from '@/routes/questionnaires';
 
 type Proposal = {
@@ -49,6 +50,9 @@ export default function Evaluation({
                     disabled={saving || proposal.locked}
                 >
                     <legend className="px-1 font-medium">
+                        {errors.questionnaire && proposal.score === null && (
+                            <strong aria-label="Note manquante">! </strong>
+                        )}
                         {proposal.text}
                     </legend>
                     <div className="flex flex-wrap gap-2">
@@ -62,7 +66,19 @@ export default function Evaluation({
                                     router.put(
                                         rate([theme.id, proposal.id]).url,
                                         { score },
-                                        options,
+                                        {
+                                            ...options,
+                                            onSuccess: () => {
+                                                toast.success(
+                                                    'Note enregistrée',
+                                                );
+                                            },
+                                            onNetworkError: () => {
+                                                toast.error(
+                                                    'Échec de la sauvegarde. Sélectionnez à nouveau votre note.',
+                                                );
+                                            },
+                                        },
                                     )
                                 }
                             >
@@ -90,7 +106,7 @@ export default function Evaluation({
                         </p>
                         <button
                             type="button"
-                            disabled={saving || rated !== proposals.length}
+                            disabled={saving}
                             className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-50"
                             onClick={() =>
                                 router.post(validate(theme.id).url, {}, options)

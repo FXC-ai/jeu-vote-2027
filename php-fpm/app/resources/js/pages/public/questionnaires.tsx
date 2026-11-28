@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 import { show } from '@/routes/questionnaires';
 
@@ -13,11 +13,23 @@ type GeneralTheme = {
     }[];
 };
 
+function Progress({ questionnaires }: Pick<GeneralTheme, 'questionnaires'>) {
+    const active = questionnaires.filter((q) => q.activeProposalCount > 0);
+    if (!questionnaires.some((q) => q.status !== null)) return null;
+    return (
+        <p className="text-sm text-stone-600">
+            {active.filter((q) => q.status === 'Terminé').length} /{' '}
+            {active.length} questionnaires validés
+        </p>
+    );
+}
+
 export default function Questionnaires({
     generalThemes,
 }: {
     generalThemes: GeneralTheme[];
 }) {
+    const { flash } = usePage<{ flash: { status: string | null } }>().props;
     return (
         <>
             <Head title="Questionnaires" />
@@ -32,6 +44,12 @@ export default function Questionnaires({
                     Chaque questionnaire rassemble les propositions actives d’un
                     thème.
                 </p>
+                <Progress
+                    questionnaires={generalThemes.flatMap(
+                        (group) => group.questionnaires,
+                    )}
+                />
+                {flash.status && <p role="status">{flash.status}</p>}
             </header>
             {generalThemes.length === 0 ? (
                 <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-stone-600">
@@ -52,6 +70,9 @@ export default function Questionnaires({
                             >
                                 {generalTheme.name}
                             </h2>
+                            <Progress
+                                questionnaires={generalTheme.questionnaires}
+                            />
                             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                                 {generalTheme.questionnaires.map(
                                     (questionnaire) => (

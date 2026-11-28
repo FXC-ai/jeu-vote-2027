@@ -19,6 +19,8 @@ class QuestionnaireEvaluationController extends Controller
         $proposals = $theme->activeProposals()->orderBy('id')->get(['id', 'text']);
         $ratings = $request->user()->proposalRatings()->whereIn('proposal_id', $proposals->modelKeys())->get()->keyBy('proposal_id');
 
+        Inertia::encryptHistory();
+
         return Inertia::render('public/evaluation', [
             'theme' => $theme->only('id', 'name'),
             'proposals' => $proposals->map(function ($proposal) use ($ratings): array {
@@ -32,7 +34,7 @@ class QuestionnaireEvaluationController extends Controller
     public function rate(Request $request, Theme $theme, int $proposal): RedirectResponse
     {
         $this->ensureActive($theme);
-        $data = $request->validate(['score' => ['required', 'integer', 'between:-3,3']]);
+        $data = $request->validate(['score' => ['required', 'integer:strict', 'between:-3,3']]);
         DB::transaction(function () use ($request, $theme, $proposal, $data): void {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             $theme->activeProposals()->findOrFail($proposal);
@@ -60,7 +62,7 @@ class QuestionnaireEvaluationController extends Controller
             $ratings->whereNull('locked_at')->update(['locked_at' => now()]);
         });
 
-        return to_route('questionnaires.index');
+        return to_route('questionnaires.index')->with('status', 'Félicitations, votre questionnaire est validé.');
     }
 
     private function ensureActive(Theme $theme): void
