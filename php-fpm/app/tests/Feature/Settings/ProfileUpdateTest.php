@@ -134,3 +134,14 @@ test('comparison is disabled by default and the owner can set it in either direc
             ->where('auth.user.allows_comparison', $allowed));
     }
 });
+
+test('an invalid comparison preference leaves the current value unchanged', function () {
+    $user = User::factory()->create(['allows_comparison' => true]);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->patch(route('profile.comparison.update'), ['allows_comparison' => 'invalid'])
+        ->assertSessionHasErrors('allows_comparison');
+
+    expect($user->refresh()->allows_comparison)->toBeTrue();
+});

@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
 
         User::factory()->create([
             'name' => 'Test User',
+            'login' => null,
             'email' => 'test@example.com',
         ]);
     }

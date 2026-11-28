@@ -17,13 +17,16 @@ trait ProfileValidationRules
     protected function loginRules(?int $userId = null): array
     {
         return [
-            'required',
-            'string',
-            'alpha_dash:ascii',
-            'max:64',
+            ...$this->loginFormatRules(),
             $userId === null
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
         ];
+    }
+
+    /** @return list<string> */
+    protected function loginFormatRules(): array
+    {
+        return ['required', 'string', 'alpha_dash:ascii', 'max:64'];
     }
 }

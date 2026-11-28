@@ -1,14 +1,17 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import ProfileRatings from '@/components/profile-ratings';
+import type { ProfileRating } from '@/components/profile-ratings';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { index as questionnaires } from '@/routes/questionnaires';
 import { destroy, store } from '@/routes/shared-profile';
 
 type Profile = {
     login: string;
-    ratings: { id: number; text: string; score: number }[];
+    ratings: ProfileRating[];
 };
 
 export default function SharedProfile({
@@ -27,16 +30,13 @@ export default function SharedProfile({
             {profile ? (
                 <>
                     <p>Lecture seule</p>
-                    {profile.ratings.length > 0 && (
-                        <ul className="space-y-3">
-                            {profile.ratings.map(({ id, text, score }) => (
-                                <li key={id}>
-                                    <p>{text}</p>
-                                    <p>Note : {score}</p>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                    <Link
+                        href={questionnaires()}
+                        className="inline-block underline"
+                    >
+                        Voir les questionnaires
+                    </Link>
+                    <ProfileRatings ratings={profile.ratings} />
                     <Form {...destroy.form()}>
                         {({ processing }) => (
                             <Button disabled={processing}>

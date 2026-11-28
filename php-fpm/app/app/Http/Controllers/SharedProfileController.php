@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProposalRating;
+use App\Concerns\ProfileValidationRules;
+use App\Http\Resources\ProfileRatingResource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class SharedProfileController extends Controller
 {
+    use ProfileValidationRules;
+
     public function show(Request $request): Response
     {
         Inertia::encryptHistory();
@@ -25,15 +29,9 @@ class SharedProfileController extends Controller
                 && hash_equals(hash('sha256', $token), $access['fingerprint'])) {
                 $profile = [
                     'login' => $user->login,
-                    'ratings' => $user->proposalRatings()
-                        ->with('proposal:id,text')
-                        ->orderBy('id')
-                        ->get()
-                        ->map(fn (ProposalRating $rating): array => [
-                            'id' => $rating->id,
-                            'text' => $rating->proposal->text,
-                            'score' => $rating->score,
-                        ]),
+                    'ratings' => ProfileRatingResource::collection(
+                        $user->proposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
+                    )->resolve($request),
                 ];
             } else {
                 $request->session()->forget('shared_profile');
@@ -50,11 +48,11 @@ class SharedProfileController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'login' => ['required', 'string', 'alpha_dash:ascii', 'max:64'],
+            'login' => $this->loginFormatRules(),
             'token' => ['required', 'string', 'size:64'],
         ]);
 
-        $login = strtolower($credentials['login']);
+        $login = Str::lower($credentials['login']);
         $user = User::where('login', $login)->first();
         $token = $user?->profile_read_token;
 

@@ -1,10 +1,12 @@
+import ProfileRatings from '@/components/profile-ratings';
+import type { ProfileRating } from '@/components/profile-ratings';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { dashboard } from '@/routes';
 import { edit } from '@/routes/profile';
 import { index as questionnaires } from '@/routes/questionnaires';
 import type { Auth } from '@/types';
 
-export default function Dashboard() {
+export default function Dashboard({ ratings }: { ratings: ProfileRating[] }) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
     return (
@@ -26,6 +28,7 @@ export default function Dashboard() {
                     </Link>
                 </li>
             </ul>
+            <ProfileRatings ratings={ratings} />
         </section>
     );
 }

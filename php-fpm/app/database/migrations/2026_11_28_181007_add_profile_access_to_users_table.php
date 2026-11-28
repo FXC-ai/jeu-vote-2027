@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,6 +19,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::table('users')->whereNull('email')->exists()) {
+            throw new RuntimeException('Rolling back requires an email for every profile. Keep the migration and apply a forward fix.');
+        }
+
+        // Rolling back removes logins, shared tokens and comparison preferences.
         Schema::table('users', function (Blueprint $table) {
             $table->string('email')->nullable(false)->change();
             $table->dropUnique(['login']);
