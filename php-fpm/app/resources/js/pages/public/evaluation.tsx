@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { index, rate, validate } from '@/routes/questionnaires';
+import { index, rate_batch, validate } from '@/routes/questionnaires';
 
 type Proposal = {
     id: number;
@@ -10,6 +10,10 @@ type Proposal = {
     locked: boolean;
 };
 type Theme = { id: number; name: string };
+type Answer = {
+    proposal_id: number;
+    score: number;
+};
 
 export default function Evaluation({
     theme,
@@ -18,9 +22,18 @@ export default function Evaluation({
     theme: Theme;
     proposals: Proposal[];
 }) {
+    const [answers, setAnswers] = useState<Answer[]>([]);
+    const allProposals = proposals.map((proposal) => {
+        const answer = answers.find((item) => item.proposal_id === proposal.id);
+        if (answer && !proposal.locked) {
+            return { ...proposal, score: answer.score };
+        }
+        return proposal;
+    });
     const [saving, setSaving] = useState(false);
+
     const { errors } = usePage().props;
-    const rated = proposals.filter(
+    const rated = allProposals.filter(
         (proposal) => proposal.score !== null,
     ).length;
     const finished =
@@ -30,6 +43,60 @@ export default function Evaluation({
         onStart: () => setSaving(true),
         onFinish: () => setSaving(false),
     };
+
+    function validateQuestionnaire() {
+        router.post(validate(theme.id).url, {}, options);
+    }
+
+    function saveAnswers(batch: Answer[], validateAfterSaving: boolean) {
+        let readyToValidate = false;
+        router.put(
+            rate_batch(theme.id).url,
+            { answers: batch },
+            {
+                preserveScroll: true,
+                onStart: () => setSaving(true),
+                onSuccess: (page) => {
+                    const savedProposals = page.props.proposals as Proposal[];
+                    const allSaved = batch.every((answer) =>
+                        savedProposals.some(
+                            (proposal) =>
+                                proposal.id === answer.proposal_id &&
+                                proposal.score === answer.score,
+                        ),
+                    );
+                    setAnswers([]);
+                    if (!allSaved) {
+                        const flash = page.props.flash as { status?: string };
+                        toast.error(
+                            flash.status ??
+                                'Certaines notes n’ont pas été enregistrées.',
+                        );
+                    }
+                    readyToValidate = validateAfterSaving && allSaved;
+                },
+                onNetworkError: () => {
+                    toast.error(
+                        'Échec de la sauvegarde. Vos réponses restent en attente.',
+                    );
+                },
+                onFinish: () => {
+                    setSaving(false);
+                    if (readyToValidate) {
+                        validateQuestionnaire();
+                    }
+                },
+            },
+        );
+    }
+
+    function handleValidationClick() {
+        if (answers.length === 0) {
+            validateQuestionnaire();
+        } else {
+            saveAnswers(answers, true);
+        }
+    }
 
     return (
         <section className="mx-auto max-w-3xl space-y-6">
@@ -43,7 +110,7 @@ export default function Evaluation({
                     ? 'Questionnaire terminé'
                     : `${rated} / ${proposals.length} propositions notées`}
             </p>
-            {proposals.map((proposal) => (
+            {allProposals.map((proposal) => (
                 <fieldset
                     key={proposal.id}
                     className="rounded-xl border border-stone-200 bg-white p-5"
@@ -62,25 +129,29 @@ export default function Evaluation({
                                 type="button"
                                 aria-pressed={proposal.score === score}
                                 className="min-w-10 rounded-lg border px-2 py-2 aria-pressed:bg-emerald-800 aria-pressed:text-white"
-                                onClick={() =>
-                                    router.put(
-                                        rate([theme.id, proposal.id]).url,
-                                        { score },
-                                        {
-                                            ...options,
-                                            onSuccess: () => {
-                                                toast.success(
-                                                    'Note enregistrée',
-                                                );
-                                            },
-                                            onNetworkError: () => {
-                                                toast.error(
-                                                    'Échec de la sauvegarde. Sélectionnez à nouveau votre note.',
-                                                );
-                                            },
-                                        },
-                                    )
-                                }
+                                onClick={() => {
+                                    const newAnswers: Answer[] = [];
+
+                                    for (const reponse of answers) {
+                                        if (
+                                            reponse.proposal_id !== proposal.id
+                                        ) {
+                                            newAnswers.push(reponse);
+                                        }
+                                    }
+
+                                    const newAnswer: Answer = {
+                                        proposal_id: proposal.id,
+                                        score: score,
+                                    };
+
+                                    newAnswers.push(newAnswer);
+
+                                    setAnswers(newAnswers);
+                                    if (newAnswers.length >= 5) {
+                                        saveAnswers(newAnswers, false);
+                                    }
+                                }}
                             >
                                 {score > 0 ? '+' : ''}
                                 {score}
@@ -108,9 +179,7 @@ export default function Evaluation({
                             type="button"
                             disabled={saving}
                             className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-50"
-                            onClick={() =>
-                                router.post(validate(theme.id).url, {}, options)
-                            }
+                            onClick={handleValidationClick}
                         >
                             Valider le questionnaire
                         </button>

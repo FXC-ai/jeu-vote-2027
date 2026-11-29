@@ -29,9 +29,10 @@ Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->n
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('questionnaires/{theme}', [QuestionnaireEvaluationController::class, 'show'])->name('questionnaires.show');
+    Route::put('questionnaires/{theme}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('questionnaires.rate_batch');
     Route::put('questionnaires/{theme}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('questionnaires.rate');
     Route::post('questionnaires/{theme}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('questionnaires.validate');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';

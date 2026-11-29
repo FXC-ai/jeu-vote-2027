@@ -7,6 +7,7 @@ use App\Http\Resources\ProfileRatingResource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,7 @@ class SharedProfileController extends Controller
 
     public function show(Request $request): Response
     {
+        Log::channel("mylog")->debug("SharedProfileController", ["show"]);
         Inertia::encryptHistory();
         $access = $request->session()->get('shared_profile');
         $profile = null;
@@ -25,8 +27,10 @@ class SharedProfileController extends Controller
             $user = User::query()->whereKey($access['user_id'])->first();
             $token = $user?->profile_read_token;
 
-            if ($user !== null && $token !== null && $user->login === $access['login']
-                && hash_equals(hash('sha256', $token), $access['fingerprint'])) {
+            if (
+                $user !== null && $token !== null && $user->login === $access['login']
+                && hash_equals(hash('sha256', $token), $access['fingerprint'])
+            ) {
                 $profile = [
                     'login' => $user->login,
                     'ratings' => ProfileRatingResource::collection(

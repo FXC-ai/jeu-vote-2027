@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -47,6 +48,86 @@ class QuestionnaireEvaluationController extends Controller
         });
 
         return to_route('questionnaires.show', $theme);
+    }
+
+    public function rate_batch(Request $request, Theme $theme): RedirectResponse
+    {
+        $this->ensureActive($theme);
+
+        $data = $request->validate([
+            'answers' => ['required', 'array', 'list', 'min:1'],
+        ]);
+
+        $userId = $request->user()->id;
+        $savedCount = 0;
+        $lockedCount = 0;
+        $unavailableCount = 0;
+        $invalidCount = 0;
+
+        foreach ($data['answers'] as $answer) {
+            $validator = validator(['answer' => $answer], [
+                'answer' => ['required', 'array:proposal_id,score'],
+                'answer.proposal_id' => ['required', 'integer:strict', 'min:1'],
+                'answer.score' => ['required', 'integer:strict', 'between:-3,3'],
+            ]);
+
+            if ($validator->fails()) {
+                $invalidCount++;
+                continue;
+            }
+
+            $proposalId = $answer['proposal_id'];
+            $score = $answer['score'];
+
+            $result = DB::transaction(function () use ($userId, $theme, $proposalId, $score): string {
+                $user = User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($userId);
+
+                $proposal = $theme->activeProposals()->find($proposalId);
+
+                if ($proposal === null) {
+                    return 'unavailable';
+                }
+
+                $rating = $user->proposalRatings()->firstOrNew([
+                    'proposal_id' => $proposalId,
+                ]);
+
+                if ($rating->locked_at !== null) {
+                    return 'locked';
+                }
+
+                $rating->score = $score;
+                $rating->save();
+
+                return 'saved';
+            });
+
+            if ($result === 'saved') {
+                $savedCount++;
+            } elseif ($result === 'locked') {
+                $lockedCount++;
+            } elseif ($result === 'unavailable') {
+                $unavailableCount++;
+            }
+        }
+
+        $message = "Réponses enregistrées : {$savedCount}.";
+
+        if ($lockedCount > 0) {
+            $message .= " Déjà verrouillées : {$lockedCount}.";
+        }
+
+        if ($unavailableCount > 0) {
+            $message .= " Propositions indisponibles : {$unavailableCount}.";
+        }
+
+        if ($invalidCount > 0) {
+            $message .= " Réponses invalides : {$invalidCount}.";
+        }
+
+        return to_route('questionnaires.show', $theme)->with('status', $message);
     }
 
     public function complete(Request $request, Theme $theme): RedirectResponse
