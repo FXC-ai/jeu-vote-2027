@@ -36,6 +36,7 @@ export default function Evaluation({
     const rated = allProposals.filter(
         (proposal) => proposal.score !== null,
     ).length;
+
     const finished =
         proposals.length > 0 && proposals.every((proposal) => proposal.locked);
     const options = {
@@ -70,14 +71,17 @@ export default function Evaluation({
                         const flash = page.props.flash as { status?: string };
                         toast.error(
                             flash.status ??
-                                'Certaines notes n’ont pas été enregistrées.',
+                            'Certaines notes n’ont pas été enregistrées.',
                         );
+                    }
+                    else {
+                        toast.success('Vos modifications ont été enregistrées.')
                     }
                     readyToValidate = validateAfterSaving && allSaved;
                 },
                 onNetworkError: () => {
                     toast.error(
-                        'Échec de la sauvegarde. Vos réponses restent en attente.',
+                        'Échec de la sauvegarde.',
                     );
                 },
                 onFinish: () => {
