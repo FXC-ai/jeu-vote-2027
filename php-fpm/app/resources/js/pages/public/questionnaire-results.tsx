@@ -60,6 +60,23 @@ const CustomCategoryLabel = (props: any) => {
         </text>
     );
 };
+
+const CustomCategoryLabelBH = (props: any) => {
+    const { x, y, value } = props;
+    return (
+        <text
+            x={x}
+            y={y - 8}
+            fill="#374151"
+            fontSize={18}
+            fontWeight={500}
+            textAnchor="start"
+        >
+            {value}
+        </text>
+    );
+};
+
 export default function QuestionnaireResults({
     theme,
     answers,
@@ -193,6 +210,7 @@ export default function QuestionnaireResults({
                                 layout="vertical"
                                 accessibilityLayer
                                 margin={{ left: 8, right: 8 }}
+                                barCategoryGap="25%"
                             >
                                 <CartesianGrid
                                     strokeDasharray="3 3"
@@ -237,7 +255,9 @@ export default function QuestionnaireResults({
                                     stackId="a"
                                     fill="#059669"
                                     isAnimationActive={false}
-                                />
+                                >
+                                    <LabelList dataKey="name" content={<CustomCategoryLabelBH />} />
+                                </Bar>
                                 <Bar
                                     dataKey="neutralShare"
                                     name="Neutre"
