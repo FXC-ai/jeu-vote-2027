@@ -9,6 +9,7 @@ import {
     Tooltip,
     XAxis,
     YAxis,
+    LabelList
 } from 'recharts';
 import { index } from '@/routes/questionnaires';
 
@@ -36,21 +37,57 @@ type Props = {
     candidates: CandidateResult[];
     podium: string[];
 };
-const number = new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 2,
+const affinityFormater = new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 1,
     signDisplay: 'exceptZero',
 });
 const percent = new Intl.NumberFormat('fr-FR', {
     style: 'percent',
     maximumFractionDigits: 1,
 });
-
+const CustomCategoryLabel = (props: any) => {
+    const { x, y, value } = props;
+    return (
+        <text
+            x={x}
+            y={y - 8}
+            fill="#374151"
+            fontSize={18}
+            fontWeight={500}
+            textAnchor="middle"
+        >
+            {value}
+        </text>
+    );
+};
 export default function QuestionnaireResults({
     theme,
     answers,
     candidates,
     podium,
 }: Props) {
+    console.log("candidates", candidates)
+
+    const chartCandidates = candidates.map(
+        (candidate) => (
+            {
+                id: candidate.id,
+                name: candidate.name,
+                fill: candidate.average === null || candidate.average === 0
+                    ? '#9ca3af'
+                    : candidate.average > 0
+                        ? '#059669'
+                        : '#e11d48',
+                average:
+                    candidate.average === 0 || candidate.average === undefined
+                        ? 0.01
+                        : candidate.average,
+                total: candidate.total,
+            }
+        )
+    )
+    console.log("chartCandidates", chartCandidates)
+
     return (
         <>
             <Head title={`Résultats · ${theme.name}`} />
@@ -82,10 +119,11 @@ export default function QuestionnaireResults({
                     <div className="mt-4 h-80 w-full min-w-0">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart
-                                data={candidates}
+                                data={chartCandidates}
                                 layout="vertical"
                                 accessibilityLayer
-                                margin={{ left: 8, right: 12 }}
+                                margin={{ left: 8, right: 8 }}
+                                barCategoryGap="25%"
                             >
                                 <CartesianGrid
                                     strokeDasharray="3 3"
@@ -97,42 +135,34 @@ export default function QuestionnaireResults({
                                     dataKey="name"
                                     width={110}
                                     tick={{ fontSize: 12 }}
+                                    hide
                                 />
                                 <ReferenceLine x={0} stroke="#78716c" />
                                 <Tooltip
                                     formatter={(value, _name, item) => [
                                         value == null
                                             ? 'Aucune proposition évaluée'
-                                            : `${number.format(Number(value))} · ${item.payload.total} proposition(s)`,
+                                            : `${affinityFormater.format(Number(value))} · ${item.payload.total} proposition(s)`,
                                         'Affinité',
                                     ]}
                                 />
                                 <Bar
                                     dataKey="average"
                                     name="Affinité moyenne"
-                                    isAnimationActive={false}
+                                    isAnimationActive={true}
                                 >
-                                    {candidates.map((row) => (
-                                        <Cell
-                                            key={row.id}
-                                            fill={
-                                                (row.average ?? 0) < 0
-                                                    ? '#e11d48'
-                                                    : '#059669'
-                                            }
-                                        />
-                                    ))}
+                                    <LabelList dataKey="name" content={<CustomCategoryLabel />} />
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                     <ul className="sr-only">
-                        {candidates.map((row) => (
+                        {chartCandidates.map((row) => (
                             <li key={row.id}>
                                 {row.name} :{' '}
                                 {row.average === null
                                     ? 'aucune proposition évaluée'
-                                    : `${number.format(row.average)} sur ${row.total}`}
+                                    : `${affinityFormater.format(row.average)} sur ${row.total}`}
                             </li>
                         ))}
                     </ul>
@@ -162,7 +192,7 @@ export default function QuestionnaireResults({
                                 }))}
                                 layout="vertical"
                                 accessibilityLayer
-                                margin={{ left: 8, right: 12 }}
+                                margin={{ left: 8, right: 8 }}
                             >
                                 <CartesianGrid
                                     strokeDasharray="3 3"
@@ -180,12 +210,26 @@ export default function QuestionnaireResults({
                                     dataKey="name"
                                     width={110}
                                     tick={{ fontSize: 12 }}
+                                    hide
                                 />
                                 <Tooltip
-                                    formatter={(value, name) => [
-                                        `${percent.format(Number(value))}`,
-                                        String(name),
-                                    ]}
+                                    formatter={(valueCorrespondantALaDatakeyDeLaBareSurvolleeDansData, nameDeLaBarSurvollee, item) => {
+                                        const candidate = item.payload
+                                        let nb_answers = 0
+                                        if (nameDeLaBarSurvollee == "Accord") {
+                                            nb_answers = candidate.positive
+                                        }
+                                        else if (nameDeLaBarSurvollee == "Neutre") {
+                                            nb_answers = candidate.neutral
+                                        }
+                                        else if (nameDeLaBarSurvollee == "Désaccord") {
+                                            nb_answers = candidate.negative
+                                        }
+                                        return [
+                                            `${nb_answers}/${candidate.total} ${percent.format(Number(valueCorrespondantALaDatakeyDeLaBareSurvolleeDansData))}`,
+                                            String(nameDeLaBarSurvollee),
+                                        ]
+                                    }}
                                 />
                                 <Bar
                                     dataKey="positiveShare"
@@ -196,7 +240,7 @@ export default function QuestionnaireResults({
                                 />
                                 <Bar
                                     dataKey="neutralShare"
-                                    name="Neutre / indécis"
+                                    name="Neutre"
                                     stackId="a"
                                     fill="#a8a29e"
                                     isAnimationActive={false}
@@ -211,30 +255,6 @@ export default function QuestionnaireResults({
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
-                    <table className="w-full text-left text-sm">
-                        <caption className="sr-only">
-                            Effectifs favorables, neutres et défavorables par
-                            candidat
-                        </caption>
-                        <thead>
-                            <tr>
-                                <th>Candidat</th>
-                                <th>Accord</th>
-                                <th>Neutre</th>
-                                <th>Désaccord</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {candidates.map((row) => (
-                                <tr key={row.id}>
-                                    <th scope="row">{row.name}</th>
-                                    <td>{row.positive}</td>
-                                    <td>{row.neutral}</td>
-                                    <td>{row.negative}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
                 </figure>
             </div>
             <section className="mt-8">
