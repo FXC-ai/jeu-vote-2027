@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
-import { show } from '@/routes/questionnaires';
+import { results, show } from '@/routes/questionnaires';
 
 type GeneralTheme = {
     name: string;
@@ -96,6 +96,17 @@ export default function Questionnaires({
                                                     questionnaire.name
                                                 )}
                                             </span>
+                                            {questionnaire.status ===
+                                                'Terminé' && (
+                                                <Link
+                                                    className="text-emerald-800 underline"
+                                                    href={results(
+                                                        questionnaire.id,
+                                                    )}
+                                                >
+                                                    Résultats
+                                                </Link>
+                                            )}
                                             <span className="shrink-0 text-sm text-stone-600">
                                                 {questionnaire.status && (
                                                     <>

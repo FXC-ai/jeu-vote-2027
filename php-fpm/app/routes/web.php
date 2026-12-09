@@ -8,6 +8,7 @@ use App\Http\Controllers\FaqController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\QuestionnaireCatalogController;
 use App\Http\Controllers\QuestionnaireEvaluationController;
+use App\Http\Controllers\QuestionnaireResultsController;
 use App\Http\Controllers\SharedProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,10 +30,11 @@ Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->n
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('questionnaires/{theme}', [QuestionnaireEvaluationController::class, 'show'])->name('questionnaires.show');
+    Route::get('questionnaires/{theme}/results', QuestionnaireResultsController::class)->name('questionnaires.results');
     Route::put('questionnaires/{theme}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('questionnaires.rate_batch');
     Route::put('questionnaires/{theme}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('questionnaires.rate');
     Route::post('questionnaires/{theme}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('questionnaires.validate');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';
