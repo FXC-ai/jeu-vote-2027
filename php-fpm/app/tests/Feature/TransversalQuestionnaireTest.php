@@ -14,12 +14,12 @@ it('offers the same cross-theme proposals to each profile with individual progre
 
     foreach ([[$owner, 1, 'En cours'], [User::factory()->create(), 0, 'À faire']] as [$user, $rated, $status]) {
         $this->actingAs($user)->get(route('samples.index'))->assertInertia(fn ($page) => $page
-            ->where('generalThemes.0.questionnaires.0.name', $sample->name)
+            ->where('transversal', true)->where('generalThemes.0.questionnaires.0.name', $sample->name)
             ->where('generalThemes.0.questionnaires.0.activeProposalCount', 2)
             ->where('generalThemes.0.questionnaires.0.rated', $rated)
             ->where('generalThemes.0.questionnaires.0.status', $status));
         $this->get(route('samples.show', $sample))->assertInertia(fn ($page) => $page
-            ->has('proposals', 2)->where('proposals.0.id', $first->id)->where('proposals.1.id', $second->id)
+            ->where('transversal', true)->has('proposals', 2)->where('proposals.0.id', $first->id)->where('proposals.1.id', $second->id)
             ->missing('proposals.0.candidate')->missing('proposals.0.sourceUrl'));
     }
 });
@@ -42,7 +42,7 @@ it('validates a sample using shared ratings and reveals only its active members'
         ->assertRedirect(route('samples.show', $sample));
     $this->get($results)->assertForbidden();
     $this->post(route('samples.validate', $sample))->assertRedirect(route('samples.index'));
-    $this->get($results)->assertInertia(fn ($page) => $page->has('answers', 2)
+    $this->get($results)->assertInertia(fn ($page) => $page->where('transversal', true)->has('answers', 2)
         ->where('answers', fn ($answers) => $answers->pluck('score', 'id')->sortKeys()->all() === [$first->id => -2, $second->id => 3]));
     $this->put(route('questionnaires.rate', [$second->theme, $second]), ['score' => 0])->assertSessionHasErrors('score');
     $this->get(route('questionnaires.results', $first->theme))->assertOk();

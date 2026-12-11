@@ -39,7 +39,6 @@ class Theme extends Model
     public function activeProposals(): HasMany
     {
         return $this->proposals()
-            ->where('proposals.is_active', true)
-            ->whereHas('candidate', fn ($query) => $query->where('is_active', true));
+            ->eligibleForEvaluation();
     }
 }

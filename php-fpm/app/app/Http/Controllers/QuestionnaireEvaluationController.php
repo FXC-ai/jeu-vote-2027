@@ -14,17 +14,17 @@ use Inertia\Response;
 
 class QuestionnaireEvaluationController extends Controller
 {
-    public function show(Request $request, Theme|QuestionnaireSample $theme): Response
+    public function show(Request $request, Theme|QuestionnaireSample $questionnaire): Response
     {
-        abort_unless($theme->isAvailable(), 404);
-        $proposals = $theme->activeProposals()->orderBy('id')->get(['id', 'text']);
+        abort_unless($questionnaire->isAvailable(), 404);
+        $proposals = $questionnaire->activeProposals()->orderBy('id')->get(['id', 'text']);
         $ratings = $request->user()->proposalRatings()->whereIn('proposal_id', $proposals->modelKeys())->get()->keyBy('proposal_id');
 
         Inertia::encryptHistory();
 
         return Inertia::render('public/evaluation', [
-            'theme' => $theme->only('id', 'name'),
-            'transversal' => $theme instanceof QuestionnaireSample,
+            'questionnaire' => $questionnaire->only('id', 'name'),
+            'transversal' => $questionnaire instanceof QuestionnaireSample,
             'proposals' => $proposals->map(function ($proposal) use ($ratings): array {
                 $rating = $ratings->get($proposal->id);
 
@@ -33,13 +33,13 @@ class QuestionnaireEvaluationController extends Controller
         ]);
     }
 
-    public function rate(Request $request, Theme|QuestionnaireSample $theme, int $proposal): RedirectResponse
+    public function rate(Request $request, Theme|QuestionnaireSample $questionnaire, int $proposal): RedirectResponse
     {
-        abort_unless($theme->isAvailable(), 404);
+        abort_unless($questionnaire->isAvailable(), 404);
         $data = $request->validate(['score' => ['required', 'integer:strict', 'between:-3,3']]);
-        DB::transaction(function () use ($request, $theme, $proposal, $data): void {
+        DB::transaction(function () use ($request, $questionnaire, $proposal, $data): void {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $theme->activeProposals()->findOrFail($proposal);
+            $questionnaire->activeProposals()->findOrFail($proposal);
             $rating = $user->proposalRatings()->firstOrNew(['proposal_id' => $proposal]);
             if ($rating->locked_at !== null) {
                 throw ValidationException::withMessages(['score' => 'Cette note est verrouillée.']);
@@ -48,12 +48,12 @@ class QuestionnaireEvaluationController extends Controller
             $rating->save();
         });
 
-        return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $theme);
+        return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $questionnaire);
     }
 
-    public function rate_batch(Request $request, Theme|QuestionnaireSample $theme): RedirectResponse
+    public function rate_batch(Request $request, Theme|QuestionnaireSample $questionnaire): RedirectResponse
     {
-        abort_unless($theme->isAvailable(), 404);
+        abort_unless($questionnaire->isAvailable(), 404);
 
         $data = $request->validate([
             'answers' => ['required', 'array', 'list', 'min:1'],
@@ -81,12 +81,12 @@ class QuestionnaireEvaluationController extends Controller
             $proposalId = $answer['proposal_id'];
             $score = $answer['score'];
 
-            $result = DB::transaction(function () use ($userId, $theme, $proposalId, $score): string {
+            $result = DB::transaction(function () use ($userId, $questionnaire, $proposalId, $score): string {
                 $user = User::query()
                     ->lockForUpdate()
                     ->findOrFail($userId);
 
-                $proposal = $theme->activeProposals()->find($proposalId);
+                $proposal = $questionnaire->activeProposals()->find($proposalId);
 
                 if ($proposal === null) {
                     return 'unavailable';
@@ -129,15 +129,15 @@ class QuestionnaireEvaluationController extends Controller
             $message .= " Réponses invalides : {$invalidCount}.";
         }
 
-        return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $theme)->with('status', $message);
+        return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $questionnaire)->with('status', $message);
     }
 
-    public function complete(Request $request, Theme|QuestionnaireSample $theme): RedirectResponse
+    public function complete(Request $request, Theme|QuestionnaireSample $questionnaire): RedirectResponse
     {
-        abort_unless($theme->isAvailable(), 404);
-        DB::transaction(function () use ($request, $theme): void {
+        abort_unless($questionnaire->isAvailable(), 404);
+        DB::transaction(function () use ($request, $questionnaire): void {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $ids = $theme->activeProposals()->pluck('id');
+            $ids = $questionnaire->activeProposals()->pluck('id');
             $ratings = $user->proposalRatings()->whereIn('proposal_id', $ids);
             if ($ids->isEmpty() || $ratings->count() !== $ids->count()) {
                 throw ValidationException::withMessages(['questionnaire' => 'Notez toutes les propositions actives avant de valider.']);

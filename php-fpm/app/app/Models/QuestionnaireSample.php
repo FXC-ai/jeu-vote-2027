@@ -32,8 +32,7 @@ class QuestionnaireSample extends Model
     public function activeProposals(): BelongsToMany
     {
         return $this->proposals()
-            ->where('proposals.is_active', true)
-            ->whereHas('candidate', fn ($query) => $query->where('is_active', true))
+            ->eligibleForEvaluation()
             ->whereHas('theme', fn ($query) => $query->where('is_active', true)
                 ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)));
     }

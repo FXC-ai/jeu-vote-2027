@@ -11,11 +11,11 @@ use Inertia\Response;
 
 class QuestionnaireResultsController extends Controller
 {
-    public function __invoke(Request $request, Theme|QuestionnaireSample $theme): Response
+    public function __invoke(Request $request, Theme|QuestionnaireSample $questionnaire): Response
     {
-        abort_unless($theme->isAvailable(), 404);
+        abort_unless($questionnaire->isAvailable(), 404);
         $candidates = Candidate::query()->where('is_active', true)
-            ->with(['party:id,name', 'activeProposals' => fn ($query) => $query->whereIn('proposals.id', $theme->activeProposals()->select('proposals.id')->getQuery())->orderBy('id')->with(['ratings' => fn ($ratings) => $ratings->where('user_id', $request->user()->id)->whereNotNull('locked_at')])])
+            ->with(['party:id,name', 'activeProposals' => fn ($query) => $query->whereIn('proposals.id', $questionnaire->activeProposals()->select('proposals.id')->getQuery())->orderBy('id')->with(['ratings' => fn ($ratings) => $ratings->where('user_id', $request->user()->id)->whereNotNull('locked_at')])])
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get();
 
         $answers = [];
@@ -36,6 +36,6 @@ class QuestionnaireResultsController extends Controller
         $podium = collect($results)->where('total', '>', 0)->sortBy([['average', 'desc'], ['positive', 'desc'], ['total', 'desc']])->take(2)->pluck('name')->values()->all();
         Inertia::encryptHistory();
 
-        return Inertia::render('public/questionnaire-results', ['transversal' => $theme instanceof QuestionnaireSample, 'theme' => $theme->only('id', 'name'), 'answers' => $answers, 'candidates' => $results, 'podium' => $podium]);
+        return Inertia::render('public/questionnaire-results', ['transversal' => $questionnaire instanceof QuestionnaireSample, 'questionnaire' => $questionnaire->only('id', 'name'), 'answers' => $answers, 'candidates' => $results, 'podium' => $podium]);
     }
 }

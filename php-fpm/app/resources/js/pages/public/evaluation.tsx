@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { toast } from 'sonner';
 import * as themes from '@/routes/questionnaires';
 import * as samples from '@/routes/samples';
@@ -10,18 +10,18 @@ type Proposal = {
     score: number | null;
     locked: boolean;
 };
-type Theme = { id: number; name: string };
+type Questionnaire = { id: number; name: string };
 type Answer = {
     proposal_id: number;
     score: number;
 };
 
 export default function Evaluation({
-    theme,
+    questionnaire,
     proposals,
     transversal,
 }: {
-    theme: Theme;
+    questionnaire: Questionnaire;
     proposals: Proposal[];
     transversal: boolean;
 }) {
@@ -35,6 +35,32 @@ export default function Evaluation({
         return proposal;
     });
     const [saving, setSaving] = useState(false);
+    const [destination, setDestination] = useState<URL | null>(null);
+
+    const saveBeforeLeaving = useEffectEvent((url: URL) => {
+        if (answers.length === 0) return true;
+        setDestination(url);
+        if (!saving) saveAnswers(answers, false);
+        return false;
+    });
+
+    useEffect(
+        () =>
+            router.on('before', (event) => {
+                const visit = event.detail.visit;
+                if (visit.method === 'get' && !visit.async && !visit.prefetch) {
+                    return saveBeforeLeaving(visit.url);
+                }
+            }),
+        [],
+    );
+
+    useEffect(() => {
+        if (destination && !saving && answers.length === 0) {
+            setDestination(null);
+            router.visit(destination);
+        }
+    }, [answers.length, destination, saving]);
 
     const { errors } = usePage().props;
     const rated = allProposals.filter(
@@ -50,13 +76,13 @@ export default function Evaluation({
     };
 
     function validateQuestionnaire() {
-        router.post(validate(theme.id).url, {}, options);
+        router.post(validate(questionnaire.id).url, {}, options);
     }
 
     function saveAnswers(batch: Answer[], validateAfterSaving: boolean) {
         let readyToValidate = false;
         router.put(
-            rate_batch(theme.id).url,
+            rate_batch(questionnaire.id).url,
             { answers: batch },
             {
                 preserveScroll: true,
@@ -72,21 +98,23 @@ export default function Evaluation({
                     );
                     setAnswers([]);
                     if (!allSaved) {
+                        setDestination(null);
                         const flash = page.props.flash as { status?: string };
                         toast.error(
                             flash.status ??
-                            'Certaines notes n’ont pas été enregistrées.',
+                                'Certaines notes n’ont pas été enregistrées.',
                         );
-                    }
-                    else {
-                        toast.success('Vos modifications ont été enregistrées.')
+                    } else {
+                        toast.success(
+                            'Vos modifications ont été enregistrées.',
+                        );
                     }
                     readyToValidate = validateAfterSaving && allSaved;
                 },
+                onError: () => setDestination(null),
                 onNetworkError: () => {
-                    toast.error(
-                        'Échec de la sauvegarde.',
-                    );
+                    setDestination(null);
+                    toast.error('Échec de la sauvegarde.');
                 },
                 onFinish: () => {
                     setSaving(false);
@@ -108,11 +136,11 @@ export default function Evaluation({
 
     return (
         <section className="mx-auto max-w-3xl space-y-6">
-            <Head title={theme.name} />
+            <Head title={questionnaire.name} />
             <Link href={index()} className="text-emerald-800 underline">
                 Tous les questionnaires
             </Link>
-            <h1 className="text-3xl font-bold">{theme.name}</h1>
+            <h1 className="text-3xl font-bold">{questionnaire.name}</h1>
             <p aria-live="polite">
                 {finished
                     ? 'Questionnaire terminé'
@@ -179,6 +207,14 @@ export default function Evaluation({
             ) : (
                 !finished && (
                     <>
+                        <button
+                            type="button"
+                            disabled={saving || answers.length === 0}
+                            className="rounded-lg border px-4 py-2 disabled:opacity-50"
+                            onClick={() => saveAnswers(answers, false)}
+                        >
+                            Enregistrer mes notes
+                        </button>
                         <p>
                             La validation rend vos notes définitives dans tous
                             les questionnaires contenant ces propositions.

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\ProposalFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,14 @@ class Proposal extends Model
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    /** @param Builder<Proposal> $query */
+    #[Scope]
+    protected function eligibleForEvaluation(Builder $query): void
+    {
+        $query->where('proposals.is_active', true)
+            ->whereHas('candidate', fn ($query) => $query->where('is_active', true));
     }
 
     /** @return HasMany<ProposalRating, $this> */

@@ -33,7 +33,7 @@ type Answer = {
 };
 
 type Props = {
-    theme: { name: string };
+    questionnaire: { name: string };
     transversal: boolean;
     answers: Answer[];
     candidates: CandidateResult[];
@@ -237,7 +237,7 @@ function CandidateCharts({ candidate }: { candidate: CandidateResult }) {
 }
 
 export default function QuestionnaireResults({
-    theme,
+    questionnaire,
     transversal,
     answers,
     candidates,
@@ -249,12 +249,12 @@ export default function QuestionnaireResults({
 
     return (
         <>
-            <Head title={`Résultats · ${theme.name}`} />
+            <Head title={`Résultats · ${questionnaire.name}`} />
             <Link href={transversal ? samples() : index()} className="text-emerald-800 underline">
                 Questionnaires
             </Link>
             <h1 className="mt-4 text-3xl font-bold">
-                Résultats · {theme.name}
+                Résultats · {questionnaire.name}
             </h1>
 
             <section className="mt-8 rounded-xl bg-emerald-50 p-5">

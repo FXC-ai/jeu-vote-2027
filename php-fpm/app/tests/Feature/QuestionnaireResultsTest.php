@@ -19,7 +19,7 @@ it('reveals results after every active answer is locked', function () {
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs($user)->get($url)->assertForbidden();
     ProposalRating::factory()->for($user)->for($proposal)->create(['score' => 2, 'locked_at' => now()]);
-    $this->get($url)->assertInertia(fn ($page) => $page->component('public/questionnaire-results')
+    $this->get($url)->assertInertia(fn ($page) => $page->component('public/questionnaire-results')->where('transversal', false)
         ->where('answers.0.text', $proposal->text)->where('answers.0.candidate', $proposal->candidate->first_name.' '.$proposal->candidate->last_name)
         ->where('answers.0.sourceUrl', $proposal->source_url)->where('answers.0.score', 2));
 });

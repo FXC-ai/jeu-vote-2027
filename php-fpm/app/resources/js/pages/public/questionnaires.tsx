@@ -99,6 +99,14 @@ export default function Questionnaires({
                                                             questionnaire.id,
                                                         )}
                                                     >
+                                                        {transversal &&
+                                                            questionnaire.status ===
+                                                                'À faire' &&
+                                                            'Démarrer · '}
+                                                        {transversal &&
+                                                            questionnaire.status ===
+                                                                'En cours' &&
+                                                            'Continuer · '}
                                                         {questionnaire.name}
                                                     </Link>
                                                 ) : (

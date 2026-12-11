@@ -6,7 +6,7 @@ use App\Models\User;
 it('opens an anonymous proposal for evaluation', function () {
     $proposal = Proposal::factory()->create();
     $this->actingAs(User::factory()->create())->get(route('questionnaires.show', $proposal->theme_id))
-        ->assertInertia(fn ($page) => $page->component('public/evaluation')
+        ->assertInertia(fn ($page) => $page->component('public/evaluation')->where('transversal', false)
             ->where('proposals.0', ['id' => $proposal->id, 'text' => $proposal->text, 'score' => null, 'locked' => false]));
 });
 

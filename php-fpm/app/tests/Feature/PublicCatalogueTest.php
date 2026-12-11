@@ -5,6 +5,7 @@ use App\Models\Candidate;
 use App\Models\GeneralTheme;
 use App\Models\Party;
 use App\Models\Proposal;
+use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use Database\Seeders\PoliticalCatalogueSeeder;
 use Illuminate\Support\Facades\Mail;
@@ -61,7 +62,7 @@ it('lists active themes with active proposal counts without exposing proposals o
     $this->get(route('questionnaires.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('public/questionnaires')
+            ->component('public/questionnaires')->where('transversal', false)
             ->has('generalThemes', 1)
             ->where('generalThemes.0.name', 'Finances publiques')
             ->has('generalThemes.0.questionnaires', 2)
@@ -92,6 +93,9 @@ it('seeds the ten general themes and thirty-three questionnaires from the specif
     $this->get(route('samples.index'))->assertInertia(fn ($page) => $page
         ->has('generalThemes.0.questionnaires', 10)
         ->where('generalThemes.0.questionnaires.0.activeProposalCount', 10));
+    foreach (QuestionnaireSample::with('proposals.theme')->get() as $sample) {
+        expect($sample->proposals->pluck('theme.general_theme_id')->unique())->toHaveCount(10);
+    }
 });
 
 it('sends a contact message to the configured recipient', function () {
