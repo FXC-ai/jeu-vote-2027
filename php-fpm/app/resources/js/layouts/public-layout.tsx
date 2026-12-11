@@ -3,6 +3,7 @@ import { PropsWithChildren } from 'react';
 import { about, dashboard, faq, home, login } from '@/routes';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
+import { index as samples } from '@/routes/samples';
 import { index as questionnaires } from '@/routes/questionnaires';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { register } from '@/routes';
@@ -69,7 +70,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                                 Questionnaires</DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                                 <DropdownMenuItem><Link href={questionnaires()}>Par Thème</Link></DropdownMenuItem>
-                                <DropdownMenuItem><Link>Transversal</Link></DropdownMenuItem>
+                                <DropdownMenuItem><Link href={samples()}>Transversaux</Link></DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
 

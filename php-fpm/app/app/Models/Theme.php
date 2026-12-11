@@ -13,6 +13,11 @@ class Theme extends Model
     /** @use HasFactory<ThemeFactory> */
     use HasFactory;
 
+    public function isAvailable(): bool
+    {
+        return $this->is_active && $this->generalTheme()->where('is_active', true)->exists();
+    }
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];

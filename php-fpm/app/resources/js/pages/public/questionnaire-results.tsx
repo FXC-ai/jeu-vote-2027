@@ -10,6 +10,7 @@ import {
     YAxis,
 } from 'recharts';
 import { index } from '@/routes/questionnaires';
+import { index as samples } from '@/routes/samples';
 
 type CandidateResult = {
     id: number;
@@ -33,6 +34,7 @@ type Answer = {
 
 type Props = {
     theme: { name: string };
+    transversal: boolean;
     answers: Answer[];
     candidates: CandidateResult[];
     podium: string[];
@@ -236,6 +238,7 @@ function CandidateCharts({ candidate }: { candidate: CandidateResult }) {
 
 export default function QuestionnaireResults({
     theme,
+    transversal,
     answers,
     candidates,
     podium,
@@ -247,7 +250,7 @@ export default function QuestionnaireResults({
     return (
         <>
             <Head title={`Résultats · ${theme.name}`} />
-            <Link href={index()} className="text-emerald-800 underline">
+            <Link href={transversal ? samples() : index()} className="text-emerald-800 underline">
                 Questionnaires
             </Link>
             <h1 className="mt-4 text-3xl font-bold">

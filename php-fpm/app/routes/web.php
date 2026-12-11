@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', PublicHomeController::class)->name('home');
 Route::get('/candidates', [CandidateController::class, 'index'])->name('candidates.index');
 Route::get('/questionnaires', QuestionnaireCatalogController::class)->name('questionnaires.index');
+Route::get('/questionnaires/transversaux', [QuestionnaireCatalogController::class, 'samples'])->name('samples.index');
 Route::get('/faq', FaqController::class)->name('faq');
 Route::get('/about', AboutController::class)->name('about');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact.index');
@@ -29,11 +30,17 @@ Route::post('/shared-profile', [SharedProfileController::class, 'store'])
 Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->name('shared-profile.destroy');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('questionnaires/{theme}', [QuestionnaireEvaluationController::class, 'show'])->name('questionnaires.show');
-    Route::get('questionnaires/{theme}/results', QuestionnaireResultsController::class)->name('questionnaires.results');
-    Route::put('questionnaires/{theme}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('questionnaires.rate_batch');
-    Route::put('questionnaires/{theme}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('questionnaires.rate');
-    Route::post('questionnaires/{theme}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('questionnaires.validate');
+    $evaluationRoutes = static function (string $parameter): void {
+        Route::get('/{'.$parameter.'}', [QuestionnaireEvaluationController::class, 'show'])->name('show');
+        Route::get('/{'.$parameter.'}/results', QuestionnaireResultsController::class)->name('results');
+        Route::put('/{'.$parameter.'}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('rate_batch');
+        Route::put('/{'.$parameter.'}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('rate');
+        Route::post('/{'.$parameter.'}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('validate');
+    };
+    Route::prefix('questionnaires')->name('questionnaires.')->whereNumber('theme')
+        ->group(fn () => $evaluationRoutes('theme'));
+    Route::prefix('questionnaires/transversaux')->name('samples.')->whereNumber('sample')
+        ->group(fn () => $evaluationRoutes('sample'));
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 

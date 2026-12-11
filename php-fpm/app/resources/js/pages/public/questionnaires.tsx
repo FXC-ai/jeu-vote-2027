@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
-import { results, show } from '@/routes/questionnaires';
+import * as themes from '@/routes/questionnaires';
+import * as samples from '@/routes/samples';
 
 type GeneralTheme = {
     name: string;
@@ -26,9 +27,12 @@ function Progress({ questionnaires }: Pick<GeneralTheme, 'questionnaires'>) {
 
 export default function Questionnaires({
     generalThemes,
+    transversal,
 }: {
     generalThemes: GeneralTheme[];
+    transversal: boolean;
 }) {
+    const { show, results } = transversal ? samples : themes;
     const { flash } = usePage<{ flash: { status: string | null } }>().props;
     return (
         <>
@@ -38,11 +42,14 @@ export default function Questionnaires({
                     Explorer les sujets
                 </p>
                 <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                    Questionnaires par thème
+                    {transversal
+                        ? 'Questionnaires transversaux'
+                        : 'Questionnaires par thème'}
                 </h1>
                 <p className="mt-4 text-lg leading-8 text-stone-600">
-                    Chaque questionnaire rassemble les propositions actives d’un
-                    thème.
+                    {transversal
+                        ? 'Chaque échantillon rassemble des propositions de plusieurs thèmes et est identique pour tous.'
+                        : 'Chaque questionnaire rassemble les propositions actives d’un thème.'}
                 </p>
                 <Progress
                     questionnaires={generalThemes.flatMap(
@@ -70,9 +77,11 @@ export default function Questionnaires({
                             >
                                 {generalTheme.name}
                             </h2>
-                            <Progress
-                                questionnaires={generalTheme.questionnaires}
-                            />
+                            {!transversal && (
+                                <Progress
+                                    questionnaires={generalTheme.questionnaires}
+                                />
+                            )}
                             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                                 {generalTheme.questionnaires.map(
                                     (questionnaire) => (
@@ -119,6 +128,22 @@ export default function Questionnaires({
                                                     questionnaire.activeProposalCount
                                                 }{' '}
                                                 propositions
+                                                {transversal &&
+                                                    questionnaire.rated !==
+                                                        null &&
+                                                    questionnaire.activeProposalCount >
+                                                        0 && (
+                                                        <progress
+                                                            className="block w-full"
+                                                            aria-label={`Progression · ${questionnaire.name}`}
+                                                            value={
+                                                                questionnaire.rated
+                                                            }
+                                                            max={
+                                                                questionnaire.activeProposalCount
+                                                            }
+                                                        />
+                                                    )}
                                             </span>
                                         </li>
                                     ),

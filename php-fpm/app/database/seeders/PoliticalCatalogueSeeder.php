@@ -6,6 +6,7 @@ use App\Models\Candidate;
 use App\Models\GeneralTheme;
 use App\Models\Party;
 use App\Models\Proposal;
+use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -72,6 +73,7 @@ class PoliticalCatalogueSeeder extends Seeder
             'Défense' => ['Défense & armées'],
         ];
 
+        $sampleMembers = array_fill(0, 10, []);
         $generalThemeSortOrder = 0;
 
         foreach ($catalogue as $generalThemeName => $themes) {
@@ -91,15 +93,26 @@ class PoliticalCatalogueSeeder extends Seeder
                         'is_active' => true,
                     ],
                 );
-                foreach ($candidates as $candidate) {
-                    Proposal::factory(10)->create(
+                foreach ($candidates as $candidateIndex => $candidate) {
+                    $proposals = Proposal::factory(10)->create(
                         [
                             'candidate_id' => $candidate,
                             'theme_id' => $currentTheme,
                         ]
                     );
+
+                    foreach ($proposals as $index => $proposal) {
+                        if ($themeOrder === $index % count($themes) && $candidateIndex === ($generalThemeSortOrder + $index) % count($candidates)) {
+                            $sampleMembers[$index][] = $proposal->id;
+                        }
+                    }
                 }
             }
+        }
+
+        foreach ($sampleMembers as $index => $members) {
+            $sample = QuestionnaireSample::factory()->create(['name' => 'Échantillon '.($index + 1)]);
+            $sample->proposals()->attach($members);
         }
     }
 }

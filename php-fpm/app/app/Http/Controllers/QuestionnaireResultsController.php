@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Candidate;
+use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,11 +11,11 @@ use Inertia\Response;
 
 class QuestionnaireResultsController extends Controller
 {
-    public function __invoke(Request $request, Theme $theme): Response
+    public function __invoke(Request $request, Theme|QuestionnaireSample $theme): Response
     {
-        abort_unless($theme->is_active && $theme->generalTheme()->where('is_active', true)->exists(), 404);
+        abort_unless($theme->isAvailable(), 404);
         $candidates = Candidate::query()->where('is_active', true)
-            ->with(['party:id,name', 'activeProposals' => fn ($query) => $query->where('theme_id', $theme->id)->orderBy('id')->with(['ratings' => fn ($ratings) => $ratings->where('user_id', $request->user()->id)->whereNotNull('locked_at')])])
+            ->with(['party:id,name', 'activeProposals' => fn ($query) => $query->whereIn('proposals.id', $theme->activeProposals()->select('proposals.id')->getQuery())->orderBy('id')->with(['ratings' => fn ($ratings) => $ratings->where('user_id', $request->user()->id)->whereNotNull('locked_at')])])
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get();
 
         $answers = [];
@@ -35,6 +36,6 @@ class QuestionnaireResultsController extends Controller
         $podium = collect($results)->where('total', '>', 0)->sortBy([['average', 'desc'], ['positive', 'desc'], ['total', 'desc']])->take(2)->pluck('name')->values()->all();
         Inertia::encryptHistory();
 
-        return Inertia::render('public/questionnaire-results', ['theme' => $theme->only('id', 'name'), 'answers' => $answers, 'candidates' => $results, 'podium' => $podium]);
+        return Inertia::render('public/questionnaire-results', ['transversal' => $theme instanceof QuestionnaireSample, 'theme' => $theme->only('id', 'name'), 'answers' => $answers, 'candidates' => $results, 'podium' => $podium]);
     }
 }

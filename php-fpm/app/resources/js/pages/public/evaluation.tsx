@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { index, rate_batch, validate } from '@/routes/questionnaires';
+import * as themes from '@/routes/questionnaires';
+import * as samples from '@/routes/samples';
 
 type Proposal = {
     id: number;
@@ -18,10 +19,13 @@ type Answer = {
 export default function Evaluation({
     theme,
     proposals,
+    transversal,
 }: {
     theme: Theme;
     proposals: Proposal[];
+    transversal: boolean;
 }) {
+    const { index, rate_batch, validate } = transversal ? samples : themes;
     const [answers, setAnswers] = useState<Answer[]>([]);
     const allProposals = proposals.map((proposal) => {
         const answer = answers.find((item) => item.proposal_id === proposal.id);

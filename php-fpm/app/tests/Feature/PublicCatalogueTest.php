@@ -89,6 +89,9 @@ it('seeds the ten general themes and thirty-three questionnaires from the specif
 
     $this->assertDatabaseCount('general_themes', 10);
     $this->assertDatabaseCount('themes', 33);
+    $this->get(route('samples.index'))->assertInertia(fn ($page) => $page
+        ->has('generalThemes.0.questionnaires', 10)
+        ->where('generalThemes.0.questionnaires.0.activeProposalCount', 10));
 });
 
 it('sends a contact message to the configured recipient', function () {
