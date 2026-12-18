@@ -25,36 +25,47 @@ class AggregateResultsController extends Controller
         $candidates = Candidate::query()->where('is_active', true)
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get(['id', 'first_name', 'last_name']);
         $allScores = [];
-        $podiums = [];
+        $eligibleCandidates = [];
+        $podiumScores = [];
         $total = 0;
         $locked = 0;
         foreach ($groups as $group) {
-            $groupScores = [];
-            $groupTotal = 0;
             foreach ($group->activeThemes as $theme) {
-                $themeScores = [];
-                $groupTotal += $theme->activeProposals->count();
+                if ($theme->activeProposals->isEmpty()) {
+                    continue;
+                }
+
+                $scope = $generalTheme === null ? $group : $theme;
+                $podiumScores[$scope->id] ??= ['name' => $scope->name, 'scores' => []];
                 foreach ($theme->activeProposals as $proposal) {
+                    $total++;
+                    $eligibleCandidates[$proposal->candidate_id] = true;
                     $rating = $proposal->ratings->first();
                     if ($rating === null) {
                         abort_if($generalTheme !== null, 403);
 
                         continue;
                     }
+
                     $locked++;
                     $allScores[$proposal->candidate_id][] = $rating->score;
-                    $groupScores[$proposal->candidate_id][] = $rating->score;
-                    $themeScores[$proposal->candidate_id][] = $rating->score;
+                    $podiumScores[$scope->id]['scores'][$proposal->candidate_id][] = $rating->score;
                 }
-                if ($generalTheme !== null && $themeScores !== []) {
-                    $podiums[] = ['name' => $theme->name, 'names' => CandidateResults::podium($this->summaries($candidates, $themeScores))];
-                }
-            }
-            $total += $groupTotal;
-            if ($generalTheme === null && $groupTotal > 0) {
-                $podiums[] = ['name' => $group->name, 'names' => CandidateResults::podium($this->summaries($candidates, $groupScores))];
             }
         }
+
+        $podiums = [];
+        $represented = 0;
+        foreach ($podiumScores as $scopeScores) {
+            if ($scopeScores['scores'] !== []) {
+                $represented++;
+            }
+            $podiums[] = [
+                'name' => $scopeScores['name'],
+                'names' => CandidateResults::podium($this->summaries($candidates, $scopeScores['scores'])),
+            ];
+        }
+
         abort_if($generalTheme !== null && $total === 0, 404);
         Inertia::encryptHistory();
 
@@ -63,6 +74,8 @@ class AggregateResultsController extends Controller
             'coverage' => $generalTheme === null ? [
                 'locked' => $locked,
                 'total' => $total,
+                'candidates' => ['represented' => count($allScores), 'total' => count($eligibleCandidates)],
+                'generalThemes' => ['represented' => $represented, 'total' => count($podiums)],
                 'ratio' => $total > 0 ? $locked / $total : null,
             ] : null,
             'candidates' => $this->summaries($candidates, $allScores),

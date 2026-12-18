@@ -22,6 +22,7 @@ it('opens a general theme only when all its eligible proposals are locked and we
         ProposalRating::factory()->for($user)->for($proposal)->create(['score' => $score, 'locked_at' => now()]);
     }
 
+    Proposal::factory()->for($candidate)->create();
     $this->get($url)->assertInertia(fn ($page) => $page->component('public/aggregate-results')
         ->where('candidates.0.average', 0)->where('candidates.0.total', 4)
         ->has('podiums', 2)->where('podiums.0.name', $first->name)->where('podiums.1.names', ['Camille Martin']));
@@ -40,9 +41,13 @@ it('shows the global coverage and partial theme podiums using only the current p
     ProposalRating::factory()->for($pending)->create(['locked_at' => now()]);
     ProposalRating::factory()->for($user)->for(Proposal::factory()->inactive())->create(['locked_at' => now()]);
 
-    $this->get($url)->assertInertia(fn ($page) => $page->where('coverage.total', 2)->where('coverage.locked', 1)->where('coverage.ratio', 0.5)
-        ->where('podiums.0.names', [$first->candidate->first_name.' '.$first->candidate->last_name])
-        ->has('candidates', 2)->where('candidates', fn ($rows) => collect($rows)->firstWhere('id', $first->candidate_id)['average'] === -2));
+    Proposal::factory()->create();
+    $this->get($url)->assertInertia(fn ($page) => $page
+        ->where('coverage.total', 3)->where('coverage.locked', 1)->where('coverage.ratio', 1 / 3)
+        ->where('coverage.candidates', ['represented' => 1, 'total' => 2])
+        ->where('coverage.generalThemes', ['represented' => 1, 'total' => 2])
+        ->where('podiums', fn ($rows) => collect($rows)->contains('names', [$first->candidate->first_name.' '.$first->candidate->last_name]))
+        ->has('candidates', 3)->where('candidates', fn ($rows) => collect($rows)->firstWhere('id', $first->candidate_id)['average'] === -2));
 });
 
 it('keeps podiums separate across general themes while combining their ratings globally', function () {

@@ -5,10 +5,18 @@ import CandidateCharts, {
 import { dashboard } from '@/routes';
 import { index } from '@/routes/questionnaires';
 
+type Representation = { represented: number; total: number };
+
 type Props = {
     themeName: string | null;
     candidates: CandidateResult[];
-    coverage: { locked: number; total: number; ratio: number | null } | null;
+    coverage: {
+        locked: number;
+        total: number;
+        ratio: number | null;
+        candidates: Representation;
+        generalThemes: Representation;
+    } | null;
     podiums: { name: string; names: string[] }[];
 };
 
@@ -36,16 +44,21 @@ export default function AggregateResults({
                     </h2>
                     {coverage.ratio !== null ? (
                         <p>
-                            Part des propositions actives évaluées
-                            définitivement ·{' '}
+                            Les notes verrouillées couvrent{' '}
                             {new Intl.NumberFormat('fr-FR', {
                                 style: 'percent',
                                 maximumFractionDigits: 1,
                             }).format(coverage.ratio)}{' '}
-                            ({coverage.locked} notes verrouillées sur{' '}
-                            {coverage.total} propositions actives). Ce taux
-                            mesure la couverture du catalogue. Certains thèmes
-                            ou candidats peuvent être sous-représentés.
+                            des propositions actives ({coverage.locked} sur{' '}
+                            {coverage.total}).
+                            <br />
+                            Candidats représentés ·{' '}
+                            {coverage.candidates.represented} sur{' '}
+                            {coverage.candidates.total}
+                            <br />
+                            Grands thèmes représentés ·{' '}
+                            {coverage.generalThemes.represented} sur{' '}
+                            {coverage.generalThemes.total}
                         </p>
                     ) : (
                         <p>Aucune proposition active.</p>
