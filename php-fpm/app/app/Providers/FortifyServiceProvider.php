@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -51,6 +52,17 @@ class FortifyServiceProvider extends ServiceProvider
             $provider = Auth::createUserProvider(config('auth.guards.web.provider'));
             $user = $provider?->retrieveByCredentials($credentials);
 
+            Log::channel('mylog')->debug(
+                'FortifyServiceProvifer',
+                [
+                    "\nrequest : " => $request,
+                    "\nlogin : " => $login,
+                    "\ncredentials : " => $credentials,
+                    "\nuser : " => $user,
+                    "\nemail : " => null,
+                ]
+            );
+
             if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
                 return null;
             }
@@ -90,6 +102,5 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($throttleKey);
         });
-
     }
 }
