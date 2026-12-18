@@ -1,9 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
 import * as themes from '@/routes/questionnaires';
+import { theme as themeResults } from '@/routes/results';
 import * as samples from '@/routes/samples';
 
 type GeneralTheme = {
+    id?: number;
     name: string;
     questionnaires: {
         id: number;
@@ -82,6 +84,22 @@ export default function Questionnaires({
                                     questionnaires={generalTheme.questionnaires}
                                 />
                             )}
+                            {generalTheme.id !== undefined &&
+                                generalTheme.questionnaires.some(
+                                    (q) => q.status === 'Terminé',
+                                ) &&
+                                generalTheme.questionnaires.every(
+                                    (q) =>
+                                        q.activeProposalCount === 0 ||
+                                        q.status === 'Terminé',
+                                ) && (
+                                    <Link
+                                        href={themeResults(generalTheme.id)}
+                                        className="text-emerald-800 underline"
+                                    >
+                                        Résultats du grand thème
+                                    </Link>
+                                )}
                             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                                 {generalTheme.questionnaires.map(
                                     (questionnaire) => (

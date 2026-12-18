@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Candidate;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
+use App\Support\CandidateResults;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,11 +30,10 @@ class QuestionnaireResultsController extends Controller
                 $scores[] = $rating->score;
                 $answers[] = ['id' => $proposal->id, 'text' => $proposal->text, 'score' => $rating->score, 'candidate' => $name, 'party' => $candidate->party->name, 'sourceTitle' => $proposal->source_title, 'sourceUrl' => $proposal->source_url];
             }
-            $total = count($scores);
-            $results[] = ['id' => $candidate->id, 'name' => $name, 'average' => $total ? array_sum($scores) / $total : null, 'total' => $total, 'positive' => count(array_filter($scores, fn (int $score): bool => $score > 0)), 'neutral' => count(array_filter($scores, fn (int $score): bool => $score === 0)), 'negative' => count(array_filter($scores, fn (int $score): bool => $score < 0))];
+            $results[] = CandidateResults::summarize($candidate, $scores);
         }
         abort_if($answers === [], 404);
-        $podium = collect($results)->where('total', '>', 0)->sortBy([['average', 'desc'], ['positive', 'desc'], ['total', 'desc']])->take(2)->pluck('name')->values()->all();
+        $podium = CandidateResults::podium($results);
         Inertia::encryptHistory();
 
         return Inertia::render('public/questionnaire-results', ['transversal' => $questionnaire instanceof QuestionnaireSample, 'questionnaire' => $questionnaire->only('id', 'name'), 'answers' => $answers, 'candidates' => $results, 'podium' => $podium]);

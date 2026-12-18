@@ -19,6 +19,7 @@ class QuestionnaireCatalogController extends Controller
                 ->withCount($this->progressCounts($userId))->orderBy('sort_order')])
             ->orderBy('sort_order')->get()
             ->map(fn (GeneralTheme $group): array => [
+                'id' => $group->id,
                 'name' => $group->name,
                 'questionnaires' => $group->activeThemes->map(fn (Theme $theme): array => $this->summary($theme, $userId)),
             ]);

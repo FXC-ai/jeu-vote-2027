@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AggregateResultsController;
 use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
@@ -41,6 +42,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->group(fn () => $evaluationRoutes('theme'));
     Route::prefix('questionnaires/transversaux')->name('samples.')->whereNumber('sample')
         ->group(fn () => $evaluationRoutes('sample'));
+    Route::get('/results', AggregateResultsController::class)->name('results.global');
+    Route::get('/results/themes/{generalTheme}', AggregateResultsController::class)->name('results.theme');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
