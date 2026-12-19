@@ -219,6 +219,35 @@ function Results({
     );
 }
 
+function comparisonScope(
+    questionnaire: Questionnaire | null,
+    generalTheme: Questionnaire | null,
+    transversal: boolean,
+) {
+    if (questionnaire) {
+        const backToResults = transversal ? sampleResults : results;
+        return {
+            back: backToResults(questionnaire.id),
+            option: { ...questionnaire, transversal },
+            title: `Comparaison · ${questionnaire.name}`,
+        };
+    }
+
+    if (generalTheme) {
+        return {
+            back: themeResults(generalTheme.id),
+            option: aggregateOption(generalTheme.id, generalTheme.name),
+            title: `Comparaison · ${generalTheme.name}`,
+        };
+    }
+
+    return {
+        back: globalResults(),
+        option: aggregateOption(null, null),
+        title: 'Comparaison globale',
+    };
+}
+
 export default function QuestionnaireComparison({
     origin,
     login,
@@ -244,20 +273,11 @@ export default function QuestionnaireComparison({
 
     if (!checked) return <p role="status">Vérification des accès…</p>;
 
-    const backToQuestionnaire = transversal ? sampleResults : results;
-    const back = questionnaire
-        ? backToQuestionnaire(questionnaire.id)
-        : generalTheme
-          ? themeResults(generalTheme.id)
-          : globalResults();
-    const option = questionnaire
-        ? { ...questionnaire, transversal }
-        : aggregateOption(generalTheme?.id ?? null, generalTheme?.name ?? null);
-    const title = questionnaire
-        ? `Comparaison · ${questionnaire.name}`
-        : generalTheme
-          ? `Comparaison · ${generalTheme.name}`
-          : 'Comparaison globale';
+    const { back, option, title } = comparisonScope(
+        questionnaire,
+        generalTheme,
+        transversal,
+    );
     return (
         <div className="min-w-0 wrap-anywhere">
             <Head title={title} />

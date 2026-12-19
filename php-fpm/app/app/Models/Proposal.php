@@ -28,6 +28,15 @@ class Proposal extends Model
             ->whereHas('candidate', fn ($query) => $query->where('is_active', true));
     }
 
+    /** @param Builder<Proposal> $query */
+    #[Scope]
+    protected function inActiveThemes(Builder $query, ?GeneralTheme $generalTheme = null): void
+    {
+        $query->whereHas('theme', fn ($query) => $query->where('is_active', true)
+            ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)
+                ->when($generalTheme, fn ($query) => $query->whereKey($generalTheme->id))));
+    }
+
     /** @return HasMany<ProposalRating, $this> */
     public function ratings(): HasMany
     {

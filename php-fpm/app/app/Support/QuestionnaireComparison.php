@@ -23,25 +23,30 @@ class QuestionnaireComparison
      */
     public function compare(Theme|QuestionnaireSample|GeneralTheme|null $scope, User $origin, User $target): ?array
     {
-        $aggregate = $scope === null || $scope instanceof GeneralTheme;
-        $proposalQuery = $aggregate ? Proposal::query()->eligibleForEvaluation()
-            ->whereHas('theme', fn ($query) => $query->where('is_active', true)
-                ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)
-                    ->when($scope, fn ($query) => $query->whereKey($scope->id))))
+        $isAggregate = $scope === null || $scope instanceof GeneralTheme;
+        $proposalQuery = $isAggregate
+            ? Proposal::query()->eligibleForEvaluation()->inActiveThemes($scope)
             : $scope->activeProposals();
+
+        $lockedRatings = fn ($query) => $query->whereIn('user_id', [$origin->id, $target->id])->whereNotNull('locked_at');
+        if ($scope === null) {
+            $activeTotal = $proposalQuery->count();
+            $proposalQuery->whereHas('ratings', $lockedRatings, '=', 2);
+        }
+
         $proposals = $proposalQuery->with([
             'candidate:id,first_name,last_name',
-            'ratings' => fn ($query) => $query->whereIn('user_id', [$origin->id, $target->id])->whereNotNull('locked_at'),
+            'ratings' => $lockedRatings,
         ])->orderBy('proposals.id')->get();
 
         $answers = [];
-        $scores = [];
+        $scoresByCandidate = [];
         $concordant = $opposed = 0;
         foreach ($proposals as $proposal) {
             $ratings = $proposal->ratings->pluck('score', 'user_id');
-            $first = $ratings->get($origin->id);
-            $second = $ratings->get($target->id);
-            if ($first === null || $second === null) {
+            $originScore = $ratings->get($origin->id);
+            $targetScore = $ratings->get($target->id);
+            if ($originScore === null || $targetScore === null) {
                 if ($scope !== null) {
                     return null;
                 }
@@ -49,19 +54,19 @@ class QuestionnaireComparison
                 continue;
             }
 
-            if (($first <=> 0) === ($second <=> 0)) {
+            if (($originScore <=> 0) === ($targetScore <=> 0)) {
                 $concordant++;
-            } elseif ($first * $second < 0) {
+            } elseif ($originScore * $targetScore < 0) {
                 $opposed++;
             }
             $answers[] = [
                 'id' => $proposal->id,
                 'text' => $proposal->text,
-                'scores' => [$first, $second],
-                'distance' => abs($first - $second),
+                'scores' => [$originScore, $targetScore],
+                'distance' => abs($originScore - $targetScore),
             ];
-            $scores[$proposal->candidate_id][0][] = $first;
-            $scores[$proposal->candidate_id][1][] = $second;
+            $scoresByCandidate[$proposal->candidate_id][0][] = $originScore;
+            $scoresByCandidate[$proposal->candidate_id][1][] = $targetScore;
         }
 
         $total = count($answers);
@@ -72,38 +77,38 @@ class QuestionnaireComparison
         $candidates = [];
         foreach ($proposals->unique('candidate_id') as $proposal) {
             $candidate = $proposal->candidate;
-            if (! isset($scores[$candidate->id])) {
+            if (! isset($scoresByCandidate[$candidate->id])) {
                 continue;
             }
             $candidates[] = [
-                CandidateResults::summarize($candidate, $scores[$candidate->id][0]),
-                CandidateResults::summarize($candidate, $scores[$candidate->id][1]),
+                CandidateResults::summarize($candidate, $scoresByCandidate[$candidate->id][0]),
+                CandidateResults::summarize($candidate, $scoresByCandidate[$candidate->id][1]),
             ];
         }
 
-        $distances = array_column($answers, 'distance', 'id');
-        $extremes = static fn (int $distance): array => array_slice(array_keys($distances, $distance, true), 0, 3);
+        $distances = array_column($answers, 'distance');
+        $selectExtreme = static function (int $distance) use ($answers, $distances, $isAggregate): array {
+            $answerIndexes = array_slice(array_keys($distances, $distance, true), 0, 3);
+
+            return array_map(static fn (int $index): int|array => $isAggregate
+                ? ['text' => $answers[$index]['text'], 'distance' => $distance]
+                : $answers[$index]['id'], $answerIndexes);
+        };
 
         // Round cumulative boundaries in tenths so the three displayed rates sum to 100%.
         $concordantEnd = round(1000 * $concordant / $total);
         $opposedEnd = round(1000 * ($concordant + $opposed) / $total);
 
-        $highlights = static fn (int $distance): array => array_map(
-            static fn (array $answer): array => ['text' => $answer['text'], 'distance' => $answer['distance']],
-            array_values(array_filter($answers, static fn (array $answer): bool => in_array($answer['id'], $extremes($distance), true))),
-        );
-        $selectExtreme = $aggregate ? $highlights : $extremes;
-
         return [
             'total' => $total,
-            'activeTotal' => $proposals->count(),
+            'activeTotal' => $activeTotal ?? $proposals->count(),
             'agreements' => $selectExtreme(min($distances)),
             'disagreements' => $selectExtreme(max($distances)),
             'affinity' => 100 * (1 - array_sum($distances) / (6 * $total)),
             'concordance' => $concordantEnd / 10,
             'opposition' => ($opposedEnd - $concordantEnd) / 10,
             'divergentNeutrality' => (1000 - $opposedEnd) / 10,
-            ...($aggregate ? [] : ['answers' => $answers]),
+            ...($isAggregate ? [] : ['answers' => $answers]),
             'candidates' => $candidates,
             ...($scope instanceof GeneralTheme ? ['podiums' => [
                 CandidateResults::podium(array_column($candidates, 0)),

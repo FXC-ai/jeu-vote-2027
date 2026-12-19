@@ -33,7 +33,6 @@ class QuestionnaireSample extends Model
     {
         return $this->proposals()
             ->eligibleForEvaluation()
-            ->whereHas('theme', fn ($query) => $query->where('is_active', true)
-                ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)));
+            ->inActiveThemes();
     }
 }

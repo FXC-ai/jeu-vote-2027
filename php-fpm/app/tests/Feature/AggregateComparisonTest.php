@@ -36,8 +36,8 @@ it('compares only common locked answers across unfinished questionnaires globall
         ->where('comparison.opposition', 50)->where('comparison.divergentNeutrality', 0)
         ->has('comparison.candidates', 1)->where('comparison.candidates.0.0.average', 3)
         ->where('comparison.candidates.0.1.average', 0)->where('comparison.candidates.0.1.negative', 1)
-        ->where('comparison.agreements.0.text', $agreement->text)
-        ->where('comparison.disagreements.0.text', $opposition->text)
+        ->where('comparison.agreements', [['text' => $agreement->text, 'distance' => 0]])
+        ->where('comparison.disagreements', [['text' => $opposition->text, 'distance' => 6]])
         ->missing('comparison.answers'));
 });
 
@@ -63,13 +63,13 @@ it('ranks candidates separately for both profiles across the selected grand them
     $owner = User::factory()->create();
     $target = User::factory()->create(['allows_comparison' => true]);
     $generalTheme = GeneralTheme::factory()->create();
-    $firstCandidate = Candidate::factory()->create();
-    $secondCandidate = Candidate::factory()->create();
-    $firstName = $firstCandidate->first_name.' '.$firstCandidate->last_name;
-    $secondName = $secondCandidate->first_name.' '.$secondCandidate->last_name;
+    $firstCandidate = Candidate::factory()->create(['first_name' => 'Camille', 'last_name' => 'Martin']);
+    $secondCandidate = Candidate::factory()->create(['first_name' => 'Alex', 'last_name' => 'Dupont']);
+    $proposalTexts = [];
     foreach ([$firstCandidate, $secondCandidate] as $candidate) {
         $questionnaire = Theme::factory()->for($generalTheme)->create();
         $proposal = Proposal::factory()->for($questionnaire)->for($candidate)->create();
+        $proposalTexts[] = $proposal->text;
         $ownerScore = $candidate === $firstCandidate ? 3 : 0;
         ProposalRating::factory()->for($owner)->for($proposal)->create(['locked_at' => now(), 'score' => $ownerScore]);
         ProposalRating::factory()->for($target)->for($proposal)->create(['locked_at' => now(), 'score' => -$ownerScore]);
@@ -81,11 +81,15 @@ it('ranks candidates separately for both profiles across the selected grand them
     $this->actingAs($owner)->get(route('comparisons.theme', [$generalTheme, 'login' => $target->login]))
         ->assertOk()->assertInertia(fn ($page) => $page
         ->where('generalTheme.id', $generalTheme->id)->where('comparison.total', 2)
-        ->where('comparison.affinity', 50)->where('comparison.podiums', [[$firstName, $secondName], [$secondName, $firstName]])
+        ->where('comparison.affinity', 50)->where('comparison.podiums', [
+            ['Camille Martin', 'Alex Dupont'], ['Alex Dupont', 'Camille Martin'],
+        ])
+        ->where('comparison.agreements', [['text' => $proposalTexts[1], 'distance' => 0]])
+        ->where('comparison.disagreements', [['text' => $proposalTexts[0], 'distance' => 6]])
         ->missing('comparison.answers'));
 });
 
-it('offers only validated grand themes to a guest and rechecks both permissions', function () {
+it('offers only validated grand themes to a guest and rechecks both permissions', function (bool $global) {
     $token = str_repeat('b', 64);
     $owner = User::factory()->create(['profile_read_token' => $token]);
     $target = User::factory()->create(['allows_comparison' => true]);
@@ -96,26 +100,31 @@ it('offers only validated grand themes to a guest and rechecks both permissions'
         ProposalRating::factory()->for($profile)->for($proposal)->create(['locked_at' => now()]);
     }
     $parameters = ['shared' => 1, 'login' => $target->login];
-    $themeUrl = route('comparisons.theme', [$generalTheme, ...$parameters]);
-    $globalUrl = route('comparisons.global', $parameters);
+    $url = $global ? route('comparisons.global', $parameters) : route('comparisons.theme', [$generalTheme, ...$parameters]);
 
     $this->post(route('shared-profile.store'), ['login' => $owner->login, 'token' => $token]);
     $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page
         ->has('profile.generalThemes', 1)->where('profile.generalThemes.0.id', $generalTheme->id));
-    foreach ([$themeUrl, $globalUrl] as $url) {
-        $this->get($url)->assertInertia(fn ($page) => $page->where('origin', $owner->login)
-            ->hasFlash('comparisonChecked', true)->where('comparison.total', 1));
-    }
+    $this->get($url)->assertInertia(fn ($page) => $page->where('origin', $owner->login)
+        ->hasFlash('comparisonChecked', true)->where('comparison.total', 1));
     $target->update(['allows_comparison' => false]);
-    foreach ([$themeUrl, $globalUrl] as $url) {
-        $this->get($url)->assertInertia(fn ($page) => $page->where('comparison', null)
-            ->where('message', 'Ce profil n’autorise pas les comparaisons'));
-    }
+    $this->get($url)->assertInertia(fn ($page) => $page->where('comparison', null)
+        ->where('message', 'Ce profil n’autorise pas les comparaisons'));
     $owner->forceFill(['profile_read_token' => null])->save();
-    foreach ([$themeUrl, $globalUrl] as $url) {
-        $this->get($url)->assertRedirect(route('shared-profile.show'));
+    $this->get($url)->assertRedirect(route('shared-profile.show'));
+})->with(['global' => true, 'grand theme' => false]);
+
+it('excludes unavailable grand themes from comparisons', function (bool $active) {
+    $generalTheme = GeneralTheme::factory()->create(['is_active' => $active]);
+    $target = User::factory()->create(['allows_comparison' => true]);
+    if (! $active) {
+        Proposal::factory()->for(Theme::factory()->for($generalTheme))->create();
     }
-});
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('comparisons.theme', [$generalTheme, 'login' => $target->login]))
+        ->assertNotFound();
+})->with(['empty' => true, 'inactive' => false]);
 
 it('refuses a global comparison without a common locked proposal', function () {
     $owner = User::factory()->create();
