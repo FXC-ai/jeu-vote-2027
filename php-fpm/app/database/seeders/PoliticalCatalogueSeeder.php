@@ -47,6 +47,15 @@ class PoliticalCatalogueSeeder extends Seeder
             ]
         );
 
+        $user2 = User::factory()->create(
+            [
+                'name' => 'hpotter',
+                'login' => 'hpotter',
+                'password' => 'password',
+                'remember_token' => null,
+            ]
+        );
+
         $catalogue = [
             'Finances publiques' => [
                 'Économies & hausses de dépenses',
@@ -142,6 +151,15 @@ class PoliticalCatalogueSeeder extends Seeder
 
                     ]
                 );
+                ProposalRating::factory()->create(
+                    [
+                        'proposal_id' => $idProposal,
+                        'user_id' => $user2->id,
+                        'score' => Arr::random([-3, -2, -1, 0, 1, 2, 3]),
+                        'locked_at' => "2026-12-18 22:29:25"
+
+                    ]
+                );
             }
         }
 
@@ -154,7 +172,15 @@ class PoliticalCatalogueSeeder extends Seeder
                         [
                             'proposal_id' => $proposal->id,
                             'user_id' => $user->id,
-                            'score' => Arr::random([-3, -2, -1, 0, 1, 2, 3]),
+                            'score' => Arr::random([-2, -1, 0, 1, 2, 3]),
+                            'locked_at' => "2026-12-18 22:29:25"
+                        ]
+                    );
+                    ProposalRating::factory()->create(
+                        [
+                            'proposal_id' => $proposal->id,
+                            'user_id' => $user2->id,
+                            'score' => Arr::random([-3, -2, -1, 0, 1, 2]),
                             'locked_at' => "2026-12-18 22:29:25"
                         ]
                     );

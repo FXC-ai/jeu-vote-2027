@@ -100,6 +100,8 @@ function Results({
         'Plus forts accords': comparison.agreements,
         'Plus forts désaccords': comparison.disagreements,
     };
+    console.log("candidates : ", candidates)
+
     return (
         <div className="mt-6 grid min-w-0 gap-8">
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -136,14 +138,13 @@ function Results({
                 <h2 className="text-xl font-bold">Affinités par candidat</h2>
                 {candidates.map((pair) => (
                     <ul className="mt-5 grid min-w-0 gap-1" key={pair[0].id}>
+                        <h3 className="text-xl font-bold">{pair[0].name}</h3>
                         {pair.map((candidate, index) => (
                             <CandidateCharts
                                 key={index}
                                 candidate={{
                                     ...candidate,
                                     name:
-                                        candidate.name +
-                                        ' · ' +
                                         (index === 0 ? 'A' : 'B') +
                                         ' · ' +
                                         profiles[index],

@@ -36,8 +36,8 @@
   - 6.3. Questionnaires transversaux	10
 - 7. Pages de résultats	11
   - 7.1 Les différents types de résultat	11
-    - 7.1.1 Le diagramme en barres divergentes horizontales (DBDH)	11
-    - 7.1.2 Le diagramme en barres empilées normalisées horizontales (DBENH)	11
+    - 7.1.1 Le score d’affinité avec un candidat	11
+    - 7.1.2 La répartition des réponses	11
     - 7.1.3 Le podium	11
     - 7.1.4 Prise en compte des candidats actifs	12
   - 7.2 Résultat d’un questionnaire	12
@@ -50,7 +50,7 @@
     - 8.1.3 Le taux d’opposition	14
     - 8.1.4 Le taux de neutralité divergente	14
     - 8.1.5 Les plus forts accords et désaccords	14
-    - 8.1.6 Les graphiques de comparaison	15
+    - 8.1.6 Les résultats par candidat des deux profils	15
     - 8.1.7 Prise en compte des propositions actives	15
   - 8.2 Comparaison pour un questionnaire donnée	15
   - 8.3 Comparaison des résultats d’un thème général	16
@@ -86,7 +86,7 @@
 
 Le site permet aux utilisateurs d’évaluer des propositions issues des programmes des candidats à l’élection présidentielle française de 2027, sans connaître l’identité du candidat à l’origine de chacune d’elles.
 
-Une fois un questionnaire terminé, l’identité des candidats associés aux propositions évaluées est révélée. L’utilisateur accède alors à des graphiques lui permettant de visualiser et de comparer son degré d’affinité avec chacun des candidats.
+Une fois un questionnaire terminé, l’identité des candidats associés aux propositions évaluées est révélée. L’utilisateur peut alors consulter son score d’affinité avec chaque candidat et la répartition de ses réponses.
 
 Il peut également partager ses résultats et comparer son profil à celui d’autres utilisateurs de son choix. Le site fournit un moteur de comparaison qui permet aux utilisateurs de comparer leurs notes avec celles d’autres utilisateurs.
 
@@ -375,27 +375,31 @@ Les questionnaires transversaux du second tour seront reconstruits pour tenir co
 
 ## 7.1 Les différents types de résultat
 
-Les résultats sont présentés à l’aide de deu types de graphiques complémentaires et d’un classement des candidats favoris.
+Pour chaque candidat, la page présente ensemble le score d’affinité et la répartition des réponses. Ces deux indicateurs permettent de distinguer, par exemple, un score nul dû à des réponses toutes neutres d’un score nul dû à des notes positives et négatives qui se compensent.
 
-### 7.1.1 Le diagramme en barres divergentes horizontales (DBDH) 
+Les candidats apparaissent dans un ordre alphabétique fixe, indépendamment de leur score. Le podium suit les règles de classement de la section 7.1.3.
 
-Il représente le niveau d’affinité de l’utilisateur avec chaque candidat. Chaque barre correspond à un candidat et indique la moyenne des notes attribuées à ses propositions, sur une échelle allant de -3 à +3.
+Si un candidat affiché ne compte aucune proposition évaluée dans le périmètre considéré, la mention « Aucune proposition évaluée » remplace le score et le diagramme.
+
+### 7.1.1 Le score d’affinité avec un candidat
+
+Le score d’affinité avec un candidat est la moyenne des notes attribuées à ses propositions dans le périmètre considéré.
 
 Pour un candidat donné, le score d’affinité est calculé selon la formule suivante :
 
 Score d’affinité = Somme des notes attribuées aux propositions du candidat / Nombre de propositions du candidat dans le périmètre considéré.
 
-Le nombre de propositions évaluées est affiché à côté de chaque barre, afin de permettre à l’utilisateur d’interpréter le score en tenant compte du volume de propositions concernées.
+Sous le libellé « Affinité · −3 à +3 », le score s’affiche en chiffres au centre d’un cercle, avec une décimale au maximum et un signe sauf pour zéro. Le nombre de propositions évaluées figure sous le score.
 
-### 7.1.2 Le diagramme en barres empilées normalisées horizontales (DBENH) 
+### 7.1.2 La répartition des réponses
 
-Il représente, pour chaque candidat, la répartition des propositions évaluées favorablement, défavorablement ou de manière neutre. Chaque barre est divisée en trois segments : « Accord », « Neutre / Indécis » et « Désaccord », dont les proportions sont exprimées en pourcentage.
+Un diagramme circulaire en anneau représente la part des propositions évaluées du candidat dans chacune des trois catégories suivantes.
 
-Les notes strictement positives (+1, +2, +3) sont considérées comme favorables, les notes strictement négatives (-1, -2, -3) comme défavorables et la note 0 comme neutre. Le nombre de propositions correspondant à chaque catégorie est également indiqué.
+- « Accord » regroupe les notes +1, +2 et +3.
+- « Neutre » correspond à la note 0.
+- « Désaccord » regroupe les notes −1, −2 et −3.
 
-Les deux graphiques sont systématiquement présentés ensemble afin de permettre une lecture complémentaire des résultats. Un score d’affinité de 0 peut ainsi correspondre à des réponses toutes neutres ou à une compensation entre des évaluations positives et négatives.
-
-Dans les deux graphiques, les candidats sont affichés dans un ordre alphabétique fixe, indépendamment de leurs scores d’affinité.
+La légende sous l’anneau indique pour chaque catégorie son libellé, son pourcentage avec une décimale au maximum et le nombre de propositions entre parenthèses. Ces informations restent visibles sans survol, y compris pour les catégories à 0 %.
 
 ### 7.1.3 Le podium
 
@@ -409,9 +413,9 @@ Lorsqu’un seul candidat dispose de propositions dans le périmètre considér�
 
 ### 7.1.4 Prise en compte des candidats actifs
 
-Les graphiques et les classements sont calculés dynamiquement, à chaque consultation, à partir des propositions actives appartenant au périmètre considéré.
+Les scores d’affinité, les répartitions des réponses et les classements sont calculés dynamiquement, à chaque consultation, à partir des propositions actives appartenant au périmètre considéré.
 
-Lorsqu’un candidat devient inactif, il disparaît des graphiques et des podiums. Les résultats sont automatiquement recalculés sans ses propositions, sans que les questionnaires précédemment validés perdent leur statut.
+Lorsqu’un candidat devient inactif, il disparaît des résultats par candidat et des podiums. Les résultats sont automatiquement recalculés sans ses propositions, sans que les questionnaires précédemment validés perdent leur statut.
 
 Un candidat actif ne disposant d’aucune proposition dans le périmètre considéré reste distinct d’un candidat inactif : le premier peut apparaître sans score, tandis que le second n’est plus affiché.
 
@@ -421,8 +425,8 @@ Les résultats d’un questionnaire deviennent accessibles uniquement lorsque to
 
 La page de résultats présente trois éléments :
 
-- Un diagramme en barres divergentes horizontales (DBDH) représentant le niveau d’affinité de l’utilisateur avec chaque candidat, calculé à partir de la moyenne des notes attribuées à ses propositions.
-- Un diagramme en barres empilées normalisées horizontales (DBENH) présentant, pour chaque candidat, la proportion de propositions évaluées favorablement, défavorablement ou de manière neutre.
+- Le score d’affinité avec chaque candidat (section 7.1.1).
+- La répartition des réponses pour chaque candidat (section 7.1.2).
 - Le détail des réponses, présentant chaque proposition accompagnée du nom du candidat correspondant et d’une échelle horizontale allant de -3 à +3, sur laquelle un curseur indique la note attribuée par l’utilisateur.
 
 Si un candidat ne possède aucune proposition dans le questionnaire, aucun score d’affinité ne lui est attribué. Son absence de propositions doit être clairement distinguée d'une évaluation neutre.
@@ -435,8 +439,8 @@ Les résultats sont calculés à partir de l’ensemble des propositions individ
 
 La page présente trois éléments :
 
-- Un diagramme en barres divergentes horizontales (DBDH) représentant le niveau d’affinité de l’utilisateur avec chaque candidat sur l’ensemble du thème général.
-- Un diagramme en barres empilées normalisées horizontales (DBENH) présentant, pour chaque candidat, la proportion de propositions évaluées favorablement, défavorablement ou de manière neutre.
+- Le score d’affinité avec chaque candidat (section 7.1.1).
+- La répartition des réponses pour chaque candidat (section 7.1.2).
 - Un podium pour chaque questionnaire du thème général, mettant en évidence les deux candidats avec lesquels l’utilisateur présente les niveaux d’affinité les plus élevés dans le questionnaire concerné.
 
 ## 7.4 Résultats globaux
@@ -447,8 +451,8 @@ Les résultats sont calculés à partir de l’ensemble des propositions notées
 
 La page présente trois éléments :
 
-- Un diagramme en barres divergentes horizontales (DBDH) représentant le niveau d’affinité global de l’utilisateur avec chaque candidat.
-- Un diagramme en barres empilées normalisées horizontales (DBENH) présentant, pour chaque candidat, la proportion de propositions évaluées favorablement, défavorablement ou de manière neutre.
+- Le score d’affinité avec chaque candidat (section 7.1.1).
+- La répartition des réponses pour chaque candidat (section 7.1.2).
 - Un podium pour chaque thème général, mettant en évidence les deux candidats avec lesquels l’utilisateur présente les niveaux d’affinité les plus élevés dans le thème général concerné.
 
 Les résultats s’accompagnent d’un niveau de fiabilité. Ce niveau de fiabilité est calculé en fonction de la représentativité des propositions notées par l’utilisateur.
@@ -516,16 +520,9 @@ Un encart présente les propositions sur lesquelles les deux utilisateurs ont le
 
 Lorsque plusieurs propositions présentent la même distance minimale ou maximale, on en affiche seulement 3 de chaque.
 
-### 8.1.6 Les graphiques de comparaison
+### 8.1.6 Les résultats par candidat des deux profils
 
-Deux graphiques permettent de comparer les affinités politiques des profils avec chaque candidat :
-
-- Le diagramme en barres divergentes horizontales (DBDH) affiche, pour chaque candidat, les scores d’affinité des deux profils, accompagnés du nombre de propositions évaluées.
-- Le diagramme en barres empilées normalisées horizontales (DBENH) présente, pour chaque candidat et pour chacun des deux profils, la répartition des réponses favorables, neutres et défavorables, avec les effectifs correspondants.
-
-Dans les deux graphiques, les données du profil A sont affichées au-dessus de celles du profil B afin de faciliter leur comparaison.
-
-Sur ordinateur comme sur mobile, les données des deux profils sont toujours présentées verticalement, l’une au-dessus de l’autre, et jamais côte à côte.
+Pour chaque candidat, la page présente le score d’affinité et la répartition des réponses de chacun des deux profils selon les sections 7.1.1 et 7.1.2. Sur ordinateur comme sur mobile, les résultats du profil A apparaissent au-dessus de ceux du profil B.
 
 ### 8.1.7 Prise en compte des propositions actives
 
@@ -541,7 +538,7 @@ Une comparaison reste accessible tant que la personne a accès au profil de dép
 
 La comparaison d’un questionnaire devient accessible lorsque les deux profils ont définitivement validé celui-ci.
 
-La page reprend les indicateurs et les graphiques présentés dans la section précédente, auxquels s’ajoute le détail des réponses aux différentes propositions du questionnaire.
+La page reprend les indicateurs de comparaison et les résultats par candidat décrits à la section 8.1, auxquels s’ajoute le détail des réponses aux différentes propositions du questionnaire.
 
 Pour chaque proposition, une échelle horizontale allant de -3 à +3 affiche deux curseurs représentant les notes attribuées par les utilisateurs. Chaque curseur est identifié par une couleur distincte : bleu pour le profil A et violet pour le profil B.
 
@@ -556,11 +553,8 @@ Les indicateurs de comparaison sont calculés à partir de toutes les propositio
 La page présente les éléments suivants :
 
 - Les indicateurs de comparaison : le score d’affinité entre les deux profils, le taux de concordance, le taux d’opposition et le taux de neutralité divergente.
-- Un diagramme en barres divergentes horizontales (DBDH) comparant les scores d’affinité des deux profils avec chaque candidat.
-- Un diagramme en barres empilées normalisées horizontales (DBENH) comparant, pour chaque candidat, la répartition des réponses favorables, neutres et défavorables des deux profils.
+- Les résultats par candidat des deux profils (section 8.1.6).
 - Un podium pour chaque profil, présentant les deux candidats avec lesquels il possède le plus d’affinité sur l’ensemble du thème général.
-
-Dans les deux graphiques, les données du profil A sont affichées au-dessus de celles du profil B, selon une présentation identique sur ordinateur et sur mobile.
 
 Contrairement à la comparaison d’un questionnaire isolé, cette page ne présente pas le détail des réponses proposition par proposition.
 
@@ -571,8 +565,7 @@ Les indicateurs de comparaison sont calculés à partir de l’ensemble des prop
 La page présente les éléments suivants :
 
 - Les indicateurs de comparaison : le score d’affinité entre les deux profils, le taux de concordance, le taux d’opposition et le taux de neutralité divergente.
-- Un diagramme en barres divergentes horizontales (DBDH) comparant les scores d’affinité globaux des deux profils avec chaque candidat.
-- Un diagramme en barres empilées normalisées horizontales (DBENH) comparant, pour chaque candidat, la répartition des réponses favorables, neutres et défavorables des deux profils.
+- Les résultats par candidat des deux profils (section 8.1.6).
 
 Comme pour la page de résultat, on fournit un score de fiabilité basé sur la représentativité de l’échantillon des propositions notées par les 2 utilisateurs.
 
@@ -774,7 +767,7 @@ Au second tour, les résultats sont recalculés en prenant uniquement en compte 
 
 Résultats d’un questionnaire
 
-Les scores d’affinité et les graphiques sont recalculés à partir des seules propositions des deux finalistes, selon les mêmes méthodes qu’au premier tour.
+Les scores d’affinité et les répartitions des réponses sont recalculés à partir des seules propositions des deux finalistes, selon les mêmes méthodes qu’au premier tour (sections 7.1.1 et 7.1.2).
 
 Résultats d’un thème général
 
@@ -782,7 +775,7 @@ Les résultats d’un thème général sont calculés à partir des questionnair
 
 Résultats globaux
 
-Dans les deux cas, les candidats éliminés n’apparaissent plus dans les graphiques ni dans les classements du second tour. Voir paragraphe 7.4 pour plus de détails.
+Dans les deux cas, les candidats éliminés n’apparaissent plus dans les résultats par candidat ni dans les classements du second tour. Voir paragraphe 7.4 pour plus de détails.
 
 Validation et progression au second tour
 
@@ -796,7 +789,7 @@ Au second tour, les comparaisons entre deux profils sont possibles dès lors que
 
 Les réponses peuvent avoir été données au premier ou au second tour : elles sont conservées et réutilisées sans distinction.
 
-Les indicateurs de comparaison et les graphiques sont recalculés uniquement à partir des propositions des deux candidats finalistes, selon les mêmes méthodes qu’au premier tour. Les réponses concernant les candidats éliminés ne sont pas prises en compte.
+Les indicateurs de comparaison et les résultats par candidat sont recalculés uniquement à partir des propositions des deux candidats finalistes, selon les mêmes méthodes qu’au premier tour (section 8.1). Les réponses concernant les candidats éliminés ne sont pas prises en compte.
 
 ## 10.8 Retour au premier tour
 
