@@ -1,0 +1,211 @@
+import { Head, Link } from '@inertiajs/react';
+import CandidateCharts, {
+    type CandidateResult,
+} from '@/components/candidate-charts';
+import ComparisonForm, {
+    type Questionnaire,
+} from '@/components/comparison-form';
+import { results } from '@/routes/questionnaires';
+import { results as sampleResults } from '@/routes/samples';
+import { show } from '@/routes/shared-profile';
+
+type Answer = {
+    id: number;
+    text: string;
+    scores: [number, number];
+    distance: number;
+};
+type Comparison = {
+    affinity: number;
+    concordance: number;
+    opposition: number;
+    divergentNeutrality: number;
+    candidates: [CandidateResult, CandidateResult][];
+    answers: Answer[];
+    agreements: number[];
+    disagreements: number[];
+};
+type Props = {
+    origin: string;
+    login: string;
+    comparison: Comparison | null;
+    message: string | null;
+    questionnaire: Questionnaire;
+    shared: boolean;
+    transversal: boolean;
+};
+const percent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const signed = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' });
+
+function AnswerScale({
+    answer,
+    profiles,
+}: {
+    answer: Answer;
+    profiles: string[];
+}) {
+    return (
+        <li
+            id={`answer-${answer.id}`}
+            className="scroll-mt-20 rounded-xl border border-stone-200 bg-white p-5"
+        >
+            <p className="font-medium">{answer.text}</p>
+            <p className="mt-2 text-sm font-semibold text-blue-700">
+                A · {profiles[0]} · {signed.format(answer.scores[0])}
+            </p>
+            <div
+                aria-hidden="true"
+                className="relative mx-3 my-6 flex justify-between border-t-2 border-stone-400"
+            >
+                {[-3, -2, -1, 0, 1, 2, 3].map((value) => (
+                    <span key={value} className="w-0 pt-1 text-sm">
+                        <span className="inline-block -translate-x-1/2">
+                            {signed.format(value)}
+                        </span>
+                    </span>
+                ))}
+                {answer.scores.map((score, index) => (
+                    <span
+                        key={index}
+                        style={{ left: `${((score + 3) * 100) / 6}%` }}
+                        className={`absolute size-3 -translate-x-1/2 rounded-full ${index === 0 ? '-top-4 bg-blue-700' : 'top-6 bg-violet-700'}`}
+                    />
+                ))}
+            </div>
+            <p className="text-sm font-semibold text-violet-700">
+                B · {profiles[1]} · {signed.format(answer.scores[1])}
+            </p>
+        </li>
+    );
+}
+
+function Results({
+    comparison,
+    profiles,
+}: {
+    comparison: Comparison;
+    profiles: string[];
+}) {
+    const metrics = {
+        Affinité: comparison.affinity,
+        Concordance: comparison.concordance,
+        Opposition: comparison.opposition,
+        'Neutralité divergente': comparison.divergentNeutrality,
+    };
+    const highlights = {
+        'Plus forts accords': comparison.agreements,
+        'Plus forts désaccords': comparison.disagreements,
+    };
+    return (
+        <div className="mt-6 grid min-w-0 gap-8">
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {Object.entries(metrics).map(([label, value]) => (
+                    <div className="rounded-xl bg-emerald-50 p-4" key={label}>
+                        <dt>{label}</dt>
+                        <dd className="text-2xl font-bold text-emerald-900">
+                            {percent.format(value)} %
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {Object.entries(highlights).map(([title, ids]) => (
+                <section key={title}>
+                    <h2 className="text-xl font-bold">{title}</h2>
+                    <ul className="mt-3 grid gap-2">
+                        {comparison.answers
+                            .filter((answer) => ids.includes(answer.id))
+                            .map((answer) => (
+                                <li key={answer.id}>
+                                    <a
+                                        className="text-emerald-800 underline"
+                                        href={`#answer-${answer.id}`}
+                                    >
+                                        {answer.text}
+                                    </a>{' '}
+                                    · Écart de {answer.distance} sur 6
+                                </li>
+                            ))}
+                    </ul>
+                </section>
+            ))}
+            <section className="min-w-0">
+                <h2 className="text-xl font-bold">Affinités par candidat</h2>
+                {comparison.candidates.map((pair) => (
+                    <ul className="mt-5 grid min-w-0 gap-1" key={pair[0].id}>
+                        {pair.map((candidate, index) => (
+                            <CandidateCharts
+                                key={index}
+                                candidate={{
+                                    ...candidate,
+                                    name:
+                                        candidate.name +
+                                        ' · ' +
+                                        (index === 0 ? 'A' : 'B') +
+                                        ' · ' +
+                                        profiles[index],
+                                }}
+                            />
+                        ))}
+                    </ul>
+                ))}
+            </section>
+            <section>
+                <h2 className="text-xl font-bold">
+                    Détail des réponses ({comparison.answers.length})
+                </h2>
+                <ul className="mt-4 grid gap-4">
+                    {comparison.answers.map((answer) => (
+                        <AnswerScale
+                            key={answer.id}
+                            answer={answer}
+                            profiles={profiles}
+                        />
+                    ))}
+                </ul>
+            </section>
+        </div>
+    );
+}
+
+export default function QuestionnaireComparison({
+    origin,
+    login,
+    comparison,
+    message,
+    questionnaire,
+    shared,
+    transversal,
+}: Props) {
+    const back = transversal ? sampleResults : results;
+    return (
+        <div className="min-w-0 wrap-anywhere">
+            <Head title={`Comparaison · ${questionnaire.name}`} />
+            <Link
+                className="text-emerald-800 underline"
+                href={shared ? show() : back(questionnaire.id)}
+            >
+                {shared ? 'Profil partagé' : 'Mes résultats'}
+            </Link>
+            <h1 className="my-4 text-3xl font-bold">
+                Comparaison · {questionnaire.name}
+            </h1>
+            <p className="font-semibold text-blue-700">A · {origin}</p>
+            {comparison && (
+                <p className="font-semibold text-violet-700">B · {login}</p>
+            )}
+            {message && (
+                <p className="mt-4" role="alert">
+                    {message}
+                </p>
+            )}
+            {comparison && (
+                <Results comparison={comparison} profiles={[origin, login]} />
+            )}
+            <ComparisonForm
+                shared={shared}
+                login={login}
+                options={[{ ...questionnaire, transversal }]}
+            />
+        </div>
+    );
+}

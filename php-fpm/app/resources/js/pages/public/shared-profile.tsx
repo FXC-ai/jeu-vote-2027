@@ -1,4 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import ComparisonForm, {
+    type Questionnaire,
+} from '@/components/comparison-form';
 import InputError from '@/components/input-error';
 import ProfileRatings from '@/components/profile-ratings';
 import type { ProfileRating } from '@/components/profile-ratings';
@@ -12,6 +15,8 @@ import { destroy, store } from '@/routes/shared-profile';
 type Profile = {
     login: string;
     ratings: ProfileRating[];
+    themes: Questionnaire[];
+    samples: Questionnaire[];
 };
 
 export default function SharedProfile({
@@ -36,6 +41,19 @@ export default function SharedProfile({
                     >
                         Voir les questionnaires
                     </Link>
+                    <ComparisonForm
+                        shared
+                        options={[
+                            ...profile.themes.map((theme) => ({
+                                ...theme,
+                                transversal: false,
+                            })),
+                            ...profile.samples.map((sample) => ({
+                                ...sample,
+                                transversal: true,
+                            })),
+                        ]}
+                    />
                     <ProfileRatings ratings={profile.ratings} />
                     <Form {...destroy.form()}>
                         {({ processing }) => (

@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import ComparisonForm from '@/components/comparison-form';
 import CandidateCharts, {
     type CandidateResult,
 } from '@/components/candidate-charts';
@@ -16,7 +17,7 @@ type Answer = {
 };
 
 type Props = {
-    questionnaire: { name: string };
+    questionnaire: { id: number; name: string };
     transversal: boolean;
     answers: Answer[];
     candidates: CandidateResult[];
@@ -46,6 +47,7 @@ export default function QuestionnaireResults({
             <h1 className="mt-4 text-3xl font-bold">
                 Résultats · {questionnaire.name}
             </h1>
+            <ComparisonForm options={[{ ...questionnaire, transversal }]} />
 
             <section className="mt-8 rounded-xl bg-emerald-50 p-5">
                 <h2 className="text-xl font-bold">

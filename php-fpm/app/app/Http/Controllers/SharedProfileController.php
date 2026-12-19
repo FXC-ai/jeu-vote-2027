@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
 use App\Http\Resources\ProfileRatingResource;
+use App\Models\QuestionnaireSample;
+use App\Models\Theme;
 use App\Models\User;
+use App\Support\SharedProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,31 +19,28 @@ class SharedProfileController extends Controller
 {
     use ProfileValidationRules;
 
-    public function show(Request $request): Response
+    public function show(Request $request, SharedProfileAccess $access): Response
     {
-        Log::channel("mylog")->debug("SharedProfileController", ["show"]);
+        Log::channel('mylog')->debug('SharedProfileController', ['show']);
         Inertia::encryptHistory();
-        $access = $request->session()->get('shared_profile');
+        $user = $access->resolve($request);
         $profile = null;
-
-        if ($access !== null) {
-            $user = User::query()->whereKey($access['user_id'])->first();
-            $token = $user?->profile_read_token;
-
-            if (
-                $user !== null && $token !== null && $user->login === $access['login']
-                && hash_equals(hash('sha256', $token), $access['fingerprint'])
-            ) {
-                $profile = [
-                    'login' => $user->login,
-                    'ratings' => ProfileRatingResource::collection(
-                        $user->proposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
-                    )->resolve($request),
-                ];
-            } else {
-                $request->session()->forget('shared_profile');
-                Inertia::clearHistory();
-            }
+        if ($user !== null) {
+            $unlocked = fn ($proposals) => $proposals->whereDoesntHave('ratings',
+                fn ($ratings) => $ratings->where('user_id', $user->id)->whereNotNull('locked_at'));
+            $profile = [
+                'login' => $user->login,
+                'themes' => Theme::query()->where('is_active', true)
+                    ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true))
+                    ->has('activeProposals')->whereDoesntHave('activeProposals', $unlocked)
+                    ->orderBy('name')->get(['id', 'name']),
+                'samples' => QuestionnaireSample::query()->where('is_active', true)
+                    ->has('activeProposals')->whereDoesntHave('activeProposals', $unlocked)
+                    ->orderBy('name')->get(['id', 'name']),
+                'ratings' => ProfileRatingResource::collection(
+                    $user->proposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
+                )->resolve($request),
+            ];
         }
 
         $response = Inertia::render('public/shared-profile', ['profile' => $profile])->toResponse($request);

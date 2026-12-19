@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\QuestionnaireCatalogController;
+use App\Http\Controllers\QuestionnaireComparisonController;
 use App\Http\Controllers\QuestionnaireEvaluationController;
 use App\Http\Controllers\QuestionnaireResultsController;
 use App\Http\Controllers\SharedProfileController;
@@ -29,6 +30,11 @@ Route::post('/shared-profile', [SharedProfileController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('shared-profile.store');
 Route::delete('/shared-profile', [SharedProfileController::class, 'destroy'])->name('shared-profile.destroy');
+
+Route::get('/questionnaires/{theme}/comparison', QuestionnaireComparisonController::class)
+    ->whereNumber('theme')->middleware('throttle:30,1')->name('questionnaires.comparison');
+Route::get('/questionnaires/transversaux/{sample}/comparison', QuestionnaireComparisonController::class)
+    ->whereNumber('sample')->middleware('throttle:30,1')->name('samples.comparison');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     $evaluationRoutes = static function (string $parameter): void {
