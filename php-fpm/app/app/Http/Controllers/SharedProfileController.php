@@ -43,7 +43,7 @@ class SharedProfileController extends Controller
                     ->has('activeProposals')->whereDoesntHave('activeProposals', $unlocked)
                     ->orderBy('name')->get(['id', 'name']),
                 'ratings' => ProfileRatingResource::collection(
-                    $user->proposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
+                    $user->visibleProposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
                 )->resolve($request),
             ];
         }

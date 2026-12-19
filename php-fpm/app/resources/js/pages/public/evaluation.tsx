@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import * as themes from '@/routes/questionnaires';
 import * as samples from '@/routes/samples';
@@ -20,12 +20,29 @@ export default function Evaluation({
     questionnaire,
     proposals,
     transversal,
+    contentChanges,
+    catalogueChanged,
 }: {
     questionnaire: Questionnaire;
     proposals: Proposal[];
     transversal: boolean;
+    contentChanges: Record<number, string>;
+    catalogueChanged: boolean;
 }) {
     const { index, rate_batch, validate } = transversal ? samples : themes;
+    const firstUnratedField = useRef<HTMLFieldSetElement>(null);
+    const firstUnratedId = proposals.find(
+        (proposal) => proposal.score === null,
+    )?.id;
+    useEffect(() => {
+        if (!catalogueChanged) return;
+        const frame = requestAnimationFrame(() => {
+            firstUnratedField.current?.scrollIntoView({ block: 'center' });
+            firstUnratedField.current?.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [catalogueChanged, proposals]);
+
     const [answers, setAnswers] = useState<Answer[]>([]);
     const allProposals = proposals.map((proposal) => {
         const answer = answers.find((item) => item.proposal_id === proposal.id);
@@ -50,18 +67,24 @@ export default function Evaluation({
     };
 
     function validateQuestionnaire() {
-        router.post(validate(questionnaire.id).url, {}, options);
+        router.post(
+            validate(questionnaire.id).url,
+            { contentChanges },
+            options,
+        );
     }
 
     function saveAnswers(batch: Answer[], validateAfterSaving: boolean) {
         let readyToValidate = false;
         router.put(
             rate_batch(questionnaire.id).url,
-            { answers: batch },
+            { answers: batch, contentChanges },
             {
                 preserveScroll: true,
                 onStart: () => setSaving(true),
                 onSuccess: (page) => {
+                    setAnswers([]);
+                    if (page.props.catalogueChanged) return;
                     const savedProposals = page.props.proposals as Proposal[];
                     const allSaved = batch.every((answer) =>
                         savedProposals.some(
@@ -70,23 +93,21 @@ export default function Evaluation({
                                 proposal.score === answer.score,
                         ),
                     );
-                    setAnswers([]);
                     if (!allSaved) {
                         const flash = page.props.flash as { status?: string };
                         toast.error(
                             flash.status ??
-                            'Certaines notes n’ont pas été enregistrées.',
+                                'Certaines notes n’ont pas été enregistrées.',
                         );
-                    }
-                    else {
-                        toast.success('Vos modifications ont été enregistrées.')
+                    } else {
+                        toast.success(
+                            'Vos modifications ont été enregistrées.',
+                        );
                     }
                     readyToValidate = validateAfterSaving && allSaved;
                 },
                 onNetworkError: () => {
-                    toast.error(
-                        'Échec de la sauvegarde.',
-                    );
+                    toast.error('Échec de la sauvegarde.');
                 },
                 onFinish: () => {
                     setSaving(false);
@@ -121,6 +142,12 @@ export default function Evaluation({
             {allProposals.map((proposal) => (
                 <fieldset
                     key={proposal.id}
+                    ref={
+                        proposal.id === firstUnratedId
+                            ? firstUnratedField
+                            : null
+                    }
+                    tabIndex={-1}
                     className="rounded-xl border border-stone-200 bg-white p-5"
                     disabled={saving || proposal.locked}
                 >
@@ -130,6 +157,13 @@ export default function Evaluation({
                         )}
                         {proposal.text}
                     </legend>
+                    {catalogueChanged && proposal.id === firstUnratedId && (
+                        <p role="alert" className="mb-3 text-amber-900">
+                            Une ou plusieurs propositions ont été modifiées
+                            depuis l’ouverture de ce questionnaire. Veuillez les
+                            évaluer avant de valider vos réponses.
+                        </p>
+                    )}
                     <div className="flex flex-wrap gap-2">
                         {[-3, -2, -1, 0, 1, 2, 3].map((score) => (
                             <button

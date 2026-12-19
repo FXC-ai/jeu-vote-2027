@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Proposal extends Model
@@ -35,6 +36,12 @@ class Proposal extends Model
         $query->whereHas('theme', fn ($query) => $query->where('is_active', true)
             ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)
                 ->when($generalTheme, fn ($query) => $query->whereKey($generalTheme->id))));
+    }
+
+    /** @return BelongsToMany<QuestionnaireSample, $this> */
+    public function samples(): BelongsToMany
+    {
+        return $this->belongsToMany(QuestionnaireSample::class);
     }
 
     /** @return HasMany<ProposalRating, $this> */

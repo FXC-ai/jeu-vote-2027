@@ -43,6 +43,13 @@ class User extends Authenticatable
         return $this->hasMany(ProposalRating::class);
     }
 
+    /** @return HasMany<ProposalRating, $this> */
+    public function visibleProposalRatings(): HasMany
+    {
+        return $this->proposalRatings()->whereHas('proposal', fn ($query) => $query
+            ->eligibleForEvaluation()->inActiveThemes());
+    }
+
     /**
      * Get the attributes that should be cast.
      *

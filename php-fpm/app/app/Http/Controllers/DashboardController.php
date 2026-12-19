@@ -15,7 +15,7 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'ratings' => ProfileRatingResource::collection(
-                $request->user()->proposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
+                $request->user()->visibleProposalRatings()->with('proposal:id,text')->orderBy('id')->get(),
             )->resolve($request),
         ]);
     }
