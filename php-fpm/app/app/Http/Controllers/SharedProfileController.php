@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
 use App\Http\Resources\ProfileRatingResource;
+use App\Models\GeneralTheme;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Models\User;
@@ -30,6 +31,10 @@ class SharedProfileController extends Controller
                 fn ($ratings) => $ratings->where('user_id', $user->id)->whereNotNull('locked_at'));
             $profile = [
                 'login' => $user->login,
+                'generalThemes' => GeneralTheme::query()->where('is_active', true)
+                    ->has('activeThemes.activeProposals')
+                    ->whereDoesntHave('activeThemes.activeProposals', $unlocked)
+                    ->orderBy('name')->get(['id', 'name']),
                 'themes' => Theme::query()->where('is_active', true)
                     ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true))
                     ->has('activeProposals')->whereDoesntHave('activeProposals', $unlocked)

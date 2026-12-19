@@ -4,28 +4,56 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    global as globalComparison,
+    theme as themeComparison,
+} from '@/routes/comparisons';
 import { comparison } from '@/routes/questionnaires';
 import { comparison as sampleComparison } from '@/routes/samples';
 
 export type Questionnaire = { id: number; name: string };
+
+type ComparisonOption =
+    | (Questionnaire & { transversal: boolean })
+    | { generalThemeId: number | null; name: string };
+
+export function aggregateOption(
+    generalThemeId: number | null,
+    themeName: string | null,
+) {
+    return {
+        generalThemeId,
+        name: themeName ? `Grand thème · ${themeName}` : 'Comparaison globale',
+    };
+}
+
+function comparisonForm(option: ComparisonOption) {
+    if ('generalThemeId' in option) {
+        return option.generalThemeId === null
+            ? globalComparison.form()
+            : themeComparison.form(option.generalThemeId);
+    }
+    return option.transversal
+        ? sampleComparison.form(option.id)
+        : comparison.form(option.id);
+}
 
 export default function ComparisonForm({
     options,
     shared = false,
     login = '',
 }: {
-    options: (Questionnaire & { transversal: boolean })[];
+    options: ComparisonOption[];
     shared?: boolean;
     login?: string;
 }) {
     const [index, setIndex] = useState(0);
     const selected = options[index];
     if (!selected) return null;
-    const route = selected.transversal ? sampleComparison : comparison;
     return (
         <Form
             id="compare"
-            {...route.form(selected.id)}
+            {...comparisonForm(selected)}
             className="my-6 grid max-w-lg gap-3 rounded-xl border border-stone-200 bg-white p-5"
         >
             {({ errors, processing }) => (
@@ -34,14 +62,14 @@ export default function ComparisonForm({
                         Comparer avec un autre profil
                     </h2>
                     {shared && <input type="hidden" name="shared" value="1" />}
-                    {shared && (
+                    {options.length > 1 && (
                         <>
-                            <Label htmlFor="questionnaire">
-                                Questionnaire validé
+                            <Label htmlFor="comparison-scope">
+                                Périmètre de comparaison
                             </Label>
                             <select
-                                id="questionnaire"
-                                className="w-full rounded-md border p-2"
+                                id="comparison-scope"
+                                className="w-full min-w-0 rounded-md border p-2"
                                 value={index}
                                 onChange={(event) =>
                                     setIndex(Number(event.target.value))
@@ -49,7 +77,8 @@ export default function ComparisonForm({
                             >
                                 {options.map((option, i) => (
                                     <option value={i} key={i}>
-                                        {option.transversal
+                                        {'transversal' in option &&
+                                        option.transversal
                                             ? 'Transversal · '
                                             : ''}
                                         {option.name}

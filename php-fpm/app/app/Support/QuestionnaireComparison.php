@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\GeneralTheme;
+use App\Models\Proposal;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Models\User;
@@ -13,15 +15,21 @@ class QuestionnaireComparison
 {
     /**
      * @return array{
-     *     agreements: list<int>, disagreements: list<int>,
+     *     agreements: list<int|array{text: string, distance: int}>, disagreements: list<int|array{text: string, distance: int}>,
      *     affinity: float|int, concordance: float, opposition: float, divergentNeutrality: float,
-     *     answers: list<array{id: int, text: string, scores: array{int, int}, distance: int}>,
+     *     podiums?: list<list<string>>, total: int, activeTotal: int, answers?: list<array{id: int, text: string, scores: array{int, int}, distance: int}>,
      *     candidates: list<array{CandidateSummary, CandidateSummary}>
      * }|null
      */
-    public function compare(Theme|QuestionnaireSample $questionnaire, User $origin, User $target): ?array
+    public function compare(Theme|QuestionnaireSample|GeneralTheme|null $scope, User $origin, User $target): ?array
     {
-        $proposals = $questionnaire->activeProposals()->with([
+        $aggregate = $scope === null || $scope instanceof GeneralTheme;
+        $proposalQuery = $aggregate ? Proposal::query()->eligibleForEvaluation()
+            ->whereHas('theme', fn ($query) => $query->where('is_active', true)
+                ->whereHas('generalTheme', fn ($query) => $query->where('is_active', true)
+                    ->when($scope, fn ($query) => $query->whereKey($scope->id))))
+            : $scope->activeProposals();
+        $proposals = $proposalQuery->with([
             'candidate:id,first_name,last_name',
             'ratings' => fn ($query) => $query->whereIn('user_id', [$origin->id, $target->id])->whereNotNull('locked_at'),
         ])->orderBy('proposals.id')->get();
@@ -34,7 +42,11 @@ class QuestionnaireComparison
             $first = $ratings->get($origin->id);
             $second = $ratings->get($target->id);
             if ($first === null || $second === null) {
-                return null;
+                if ($scope !== null) {
+                    return null;
+                }
+
+                continue;
             }
 
             if (($first <=> 0) === ($second <=> 0)) {
@@ -53,10 +65,16 @@ class QuestionnaireComparison
         }
 
         $total = count($answers);
+        if ($scope === null && $total === 0) {
+            return null;
+        }
         abort_if($total === 0, 404);
         $candidates = [];
         foreach ($proposals->unique('candidate_id') as $proposal) {
             $candidate = $proposal->candidate;
+            if (! isset($scores[$candidate->id])) {
+                continue;
+            }
             $candidates[] = [
                 CandidateResults::summarize($candidate, $scores[$candidate->id][0]),
                 CandidateResults::summarize($candidate, $scores[$candidate->id][1]),
@@ -70,15 +88,27 @@ class QuestionnaireComparison
         $concordantEnd = round(1000 * $concordant / $total);
         $opposedEnd = round(1000 * ($concordant + $opposed) / $total);
 
+        $highlights = static fn (int $distance): array => array_map(
+            static fn (array $answer): array => ['text' => $answer['text'], 'distance' => $answer['distance']],
+            array_values(array_filter($answers, static fn (array $answer): bool => in_array($answer['id'], $extremes($distance), true))),
+        );
+        $selectExtreme = $aggregate ? $highlights : $extremes;
+
         return [
-            'agreements' => $extremes(min($distances)),
-            'disagreements' => $extremes(max($distances)),
+            'total' => $total,
+            'activeTotal' => $proposals->count(),
+            'agreements' => $selectExtreme(min($distances)),
+            'disagreements' => $selectExtreme(max($distances)),
             'affinity' => 100 * (1 - array_sum($distances) / (6 * $total)),
             'concordance' => $concordantEnd / 10,
             'opposition' => ($opposedEnd - $concordantEnd) / 10,
             'divergentNeutrality' => (1000 - $opposedEnd) / 10,
-            'answers' => $answers,
+            ...($aggregate ? [] : ['answers' => $answers]),
             'candidates' => $candidates,
+            ...($scope instanceof GeneralTheme ? ['podiums' => [
+                CandidateResults::podium(array_column($candidates, 0)),
+                CandidateResults::podium(array_column($candidates, 1)),
+            ]] : []),
         ];
     }
 }

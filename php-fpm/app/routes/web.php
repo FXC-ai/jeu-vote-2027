@@ -36,6 +36,11 @@ Route::get('/questionnaires/{theme}/comparison', QuestionnaireComparisonControll
 Route::get('/questionnaires/transversaux/{sample}/comparison', QuestionnaireComparisonController::class)
     ->whereNumber('sample')->middleware('throttle:30,1')->name('samples.comparison');
 
+Route::get('/comparisons/themes/{generalTheme}', QuestionnaireComparisonController::class)
+    ->whereNumber('generalTheme')->middleware('throttle:30,1')->name('comparisons.theme');
+Route::get('/comparisons', QuestionnaireComparisonController::class)
+    ->middleware('throttle:30,1')->name('comparisons.global');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     $evaluationRoutes = static function (string $parameter): void {
         Route::get('/{'.$parameter.'}', [QuestionnaireEvaluationController::class, 'show'])->name('show');

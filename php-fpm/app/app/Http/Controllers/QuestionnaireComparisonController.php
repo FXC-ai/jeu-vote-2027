@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\GeneralTheme;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Models\User;
@@ -17,7 +18,7 @@ class QuestionnaireComparisonController extends Controller
 {
     use ProfileValidationRules;
 
-    public function __invoke(Request $request, SharedProfileAccess $access, QuestionnaireComparison $comparison, Theme|QuestionnaireSample $questionnaire): Response
+    public function __invoke(Request $request, SharedProfileAccess $access, QuestionnaireComparison $comparison, Theme|QuestionnaireSample|GeneralTheme|null $scope = null): Response
     {
         $shared = $request->boolean('shared');
         $origin = $shared ? $access->resolve($request) : $request->user();
@@ -25,7 +26,7 @@ class QuestionnaireComparisonController extends Controller
             return to_route($shared ? 'shared-profile.show' : 'login');
         }
 
-        abort_unless($questionnaire->isAvailable(), 404);
+        abort_unless($scope instanceof GeneralTheme ? $scope->is_active : ($scope?->isAvailable() ?? true), 404);
         $validated = $request->validate(['login' => $this->loginFormatRules()]);
         $login = Str::lower($validated['login']);
         $target = User::query()->where('login', $login)->first();
@@ -37,16 +38,21 @@ class QuestionnaireComparisonController extends Controller
             default => null,
         };
         if ($message === null) {
-            $result = $comparison->compare($questionnaire, $origin, $target);
+            $result = $comparison->compare($scope, $origin, $target);
             if ($result === null) {
-                $message = 'Les deux profils doivent avoir validé ce questionnaire.';
+                $message = match (true) {
+                    $scope === null => 'Aucune proposition verrouillée en commun.',
+                    $scope instanceof GeneralTheme => 'Les deux profils doivent avoir validé tous les questionnaires actifs de ce grand thème.',
+                    default => 'Les deux profils doivent avoir validé ce questionnaire.',
+                };
             }
         }
 
         Inertia::encryptHistory();
         $response = Inertia::render('public/questionnaire-comparison', [
-            'questionnaire' => $questionnaire->only('id', 'name'),
-            'transversal' => $questionnaire instanceof QuestionnaireSample,
+            'generalTheme' => $scope instanceof GeneralTheme ? $scope->only('id', 'name') : null,
+            'questionnaire' => $scope instanceof GeneralTheme ? null : $scope?->only('id', 'name'),
+            'transversal' => $scope instanceof QuestionnaireSample,
             'shared' => $shared,
             'origin' => $origin->login ?? 'Mon profil',
             'login' => $login,

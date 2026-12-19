@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\GeneralTheme;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Route::model('generalTheme', GeneralTheme::class);
         Route::model('theme', Theme::class);
         Route::model('sample', QuestionnaireSample::class);
         $this->configureDefaults();

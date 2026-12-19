@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import ComparisonForm, {
+    aggregateOption,
     type Questionnaire,
 } from '@/components/comparison-form';
 import InputError from '@/components/input-error';
@@ -15,6 +16,7 @@ import { destroy, store } from '@/routes/shared-profile';
 type Profile = {
     login: string;
     ratings: ProfileRating[];
+    generalThemes: Questionnaire[];
     themes: Questionnaire[];
     samples: Questionnaire[];
 };
@@ -44,6 +46,13 @@ export default function SharedProfile({
                     <ComparisonForm
                         shared
                         options={[
+                            aggregateOption(null, null),
+                            ...profile.generalThemes.map((generalTheme) =>
+                                aggregateOption(
+                                    generalTheme.id,
+                                    generalTheme.name,
+                                ),
+                            ),
                             ...profile.themes.map((theme) => ({
                                 ...theme,
                                 transversal: false,

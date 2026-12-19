@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import ComparisonForm, { aggregateOption } from '@/components/comparison-form';
 import CandidateCharts, {
     type CandidateResult,
 } from '@/components/candidate-charts';
@@ -8,6 +9,7 @@ import { index } from '@/routes/questionnaires';
 type Representation = { represented: number; total: number };
 
 type Props = {
+    generalThemeId: number | null;
     themeName: string | null;
     candidates: CandidateResult[];
     coverage: {
@@ -21,6 +23,7 @@ type Props = {
 };
 
 export default function AggregateResults({
+    generalThemeId,
     themeName,
     coverage,
     candidates,
@@ -37,6 +40,9 @@ export default function AggregateResults({
                 {themeName ? 'Questionnaires par thème' : 'Mon profil'}
             </Link>
             <h1 className="mt-4 text-3xl font-bold">{title}</h1>
+            <ComparisonForm
+                options={[aggregateOption(generalThemeId, themeName)]}
+            />
             {coverage && (
                 <section className="mt-6 rounded-xl bg-emerald-50 p-5">
                     <h2 className="text-xl font-bold">

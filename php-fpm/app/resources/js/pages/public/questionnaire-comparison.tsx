@@ -4,9 +4,14 @@ import CandidateCharts, {
     type CandidateResult,
 } from '@/components/candidate-charts';
 import ComparisonForm, {
+    aggregateOption,
     type Questionnaire,
 } from '@/components/comparison-form';
 import { results } from '@/routes/questionnaires';
+import {
+    global as globalResults,
+    theme as themeResults,
+} from '@/routes/results';
 import { results as sampleResults } from '@/routes/samples';
 import { show } from '@/routes/shared-profile';
 
@@ -16,22 +21,27 @@ type Answer = {
     scores: [number, number];
     distance: number;
 };
+type Highlight = Pick<Answer, 'text' | 'distance'>;
 type Comparison = {
+    total: number;
+    activeTotal: number;
+    podiums?: [string[], string[]];
     affinity: number;
     concordance: number;
     opposition: number;
     divergentNeutrality: number;
     candidates: [CandidateResult, CandidateResult][];
-    answers: Answer[];
-    agreements: number[];
-    disagreements: number[];
+    answers?: Answer[];
+    agreements: number[] | Highlight[];
+    disagreements: number[] | Highlight[];
 };
 type Props = {
     origin: string;
     login: string;
     comparison: Comparison | null;
     message: string | null;
-    questionnaire: Questionnaire;
+    questionnaire: Questionnaire | null;
+    generalTheme: Questionnaire | null;
     shared: boolean;
     transversal: boolean;
 };
@@ -100,10 +110,34 @@ function Results({
         'Plus forts accords': comparison.agreements,
         'Plus forts désaccords': comparison.disagreements,
     };
-    console.log("candidates : ", candidates)
+    const commonCoverage = (100 * comparison.total) / comparison.activeTotal;
 
     return (
         <div className="mt-6 grid min-w-0 gap-8">
+            {!comparison.answers && !comparison.podiums && (
+                <p className="rounded-xl bg-stone-100 p-4">
+                    Couverture des réponses communes ·{' '}
+                    {percent.format(commonCoverage)} %
+                    <span className="block text-sm">
+                        Les deux profils ont verrouillé leurs notes sur{' '}
+                        {comparison.total} des {comparison.activeTotal}{' '}
+                        propositions actives.
+                    </span>
+                </p>
+            )}
+            {comparison.podiums?.map((podium, profileIndex) => (
+                <section key={profiles[profileIndex]}>
+                    <h2 className="text-xl font-bold">
+                        Podium {profileIndex === 0 ? 'A' : 'B'} ·{' '}
+                        {profiles[profileIndex]}
+                    </h2>
+                    <ol className="mt-2 list-inside list-decimal">
+                        {podium.map((name, rank) => (
+                            <li key={rank}>{name}</li>
+                        ))}
+                    </ol>
+                </section>
+            ))}
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {Object.entries(metrics).map(([label, value]) => (
                     <div className="rounded-xl bg-emerald-50 p-4" key={label}>
@@ -114,23 +148,34 @@ function Results({
                     </div>
                 ))}
             </dl>
-            {Object.entries(highlights).map(([title, ids]) => (
+            {Object.entries(highlights).map(([title, highlightsForMetric]) => (
                 <section key={title}>
                     <h2 className="text-xl font-bold">{title}</h2>
                     <ul className="mt-3 grid gap-2">
-                        {comparison.answers
-                            .filter((answer) => ids.includes(answer.id))
-                            .map((answer) => (
-                                <li key={answer.id}>
-                                    <a
-                                        className="text-emerald-800 underline"
-                                        href={`#answer-${answer.id}`}
-                                    >
-                                        {answer.text}
-                                    </a>{' '}
+                        {highlightsForMetric.map((highlight, index) => {
+                            const answer =
+                                typeof highlight === 'number'
+                                    ? comparison.answers?.find(
+                                          (answer) => answer.id === highlight,
+                                      )
+                                    : highlight;
+                            if (!answer) return null;
+                            return (
+                                <li key={index}>
+                                    {typeof highlight === 'number' ? (
+                                        <a
+                                            className="text-emerald-800 underline"
+                                            href={`#answer-${highlight}`}
+                                        >
+                                            {answer.text}
+                                        </a>
+                                    ) : (
+                                        answer.text
+                                    )}{' '}
                                     · Écart de {answer.distance} sur 6
                                 </li>
-                            ))}
+                            );
+                        })}
                     </ul>
                 </section>
             ))}
@@ -154,20 +199,22 @@ function Results({
                     </ul>
                 ))}
             </section>
-            <section>
-                <h2 className="text-xl font-bold">
-                    Détail des réponses ({comparison.answers.length})
-                </h2>
-                <ul className="mt-4 grid gap-4">
-                    {comparison.answers.map((answer) => (
-                        <AnswerScale
-                            key={answer.id}
-                            answer={answer}
-                            profiles={profiles}
-                        />
-                    ))}
-                </ul>
-            </section>
+            {comparison.answers && (
+                <section>
+                    <h2 className="text-xl font-bold">
+                        Détail des réponses ({comparison.answers.length})
+                    </h2>
+                    <ul className="mt-4 grid gap-4">
+                        {comparison.answers.map((answer) => (
+                            <AnswerScale
+                                key={answer.id}
+                                answer={answer}
+                                profiles={profiles}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )}
         </div>
     );
 }
@@ -178,6 +225,7 @@ export default function QuestionnaireComparison({
     comparison,
     message,
     questionnaire,
+    generalTheme,
     shared,
     transversal,
 }: Props) {
@@ -196,19 +244,30 @@ export default function QuestionnaireComparison({
 
     if (!checked) return <p role="status">Vérification des accès…</p>;
 
-    const back = transversal ? sampleResults : results;
+    const backToQuestionnaire = transversal ? sampleResults : results;
+    const back = questionnaire
+        ? backToQuestionnaire(questionnaire.id)
+        : generalTheme
+          ? themeResults(generalTheme.id)
+          : globalResults();
+    const option = questionnaire
+        ? { ...questionnaire, transversal }
+        : aggregateOption(generalTheme?.id ?? null, generalTheme?.name ?? null);
+    const title = questionnaire
+        ? `Comparaison · ${questionnaire.name}`
+        : generalTheme
+          ? `Comparaison · ${generalTheme.name}`
+          : 'Comparaison globale';
     return (
         <div className="min-w-0 wrap-anywhere">
-            <Head title={`Comparaison · ${questionnaire.name}`} />
+            <Head title={title} />
             <Link
                 className="text-emerald-800 underline"
-                href={shared ? show() : back(questionnaire.id)}
+                href={shared ? show() : back}
             >
                 {shared ? 'Profil partagé' : 'Mes résultats'}
             </Link>
-            <h1 className="my-4 text-3xl font-bold">
-                Comparaison · {questionnaire.name}
-            </h1>
+            <h1 className="my-4 text-3xl font-bold">{title}</h1>
             <p className="font-semibold text-blue-700">A · {origin}</p>
             {comparison && (
                 <p className="font-semibold text-violet-700">B · {login}</p>
@@ -221,11 +280,7 @@ export default function QuestionnaireComparison({
             {comparison && (
                 <Results comparison={comparison} profiles={[origin, login]} />
             )}
-            <ComparisonForm
-                shared={shared}
-                login={login}
-                options={[{ ...questionnaire, transversal }]}
-            />
+            <ComparisonForm shared={shared} login={login} options={[option]} />
         </div>
     );
 }

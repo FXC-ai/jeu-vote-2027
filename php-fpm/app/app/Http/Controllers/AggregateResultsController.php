@@ -70,6 +70,7 @@ class AggregateResultsController extends Controller
         Inertia::encryptHistory();
 
         return Inertia::render('public/aggregate-results', [
+            'generalThemeId' => $generalTheme?->id,
             'themeName' => $generalTheme?->name,
             'coverage' => $generalTheme === null ? [
                 'locked' => $locked,
