@@ -6,9 +6,19 @@ use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Models\User;
 
+/**
+ * @phpstan-type CandidateSummary array{id: int, name: string, average: float|int|null, total: int, positive: int, neutral: int, negative: int}
+ */
 class QuestionnaireComparison
 {
-    /** @return array<string, mixed>|null */
+    /**
+     * @return array{
+     *     agreements: list<int>, disagreements: list<int>,
+     *     affinity: float|int, concordance: float, opposition: float, divergentNeutrality: float,
+     *     answers: list<array{id: int, text: string, scores: array{int, int}, distance: int}>,
+     *     candidates: list<array{CandidateSummary, CandidateSummary}>
+     * }|null
+     */
     public function compare(Theme|QuestionnaireSample $questionnaire, User $origin, User $target): ?array
     {
         $proposals = $questionnaire->activeProposals()->with([
@@ -56,13 +66,17 @@ class QuestionnaireComparison
         $distances = array_column($answers, 'distance', 'id');
         $extremes = static fn (int $distance): array => array_slice(array_keys($distances, $distance, true), 0, 3);
 
+        // Round cumulative boundaries in tenths so the three displayed rates sum to 100%.
+        $concordantEnd = round(1000 * $concordant / $total);
+        $opposedEnd = round(1000 * ($concordant + $opposed) / $total);
+
         return [
             'agreements' => $extremes(min($distances)),
             'disagreements' => $extremes(max($distances)),
             'affinity' => 100 * (1 - array_sum($distances) / (6 * $total)),
-            'concordance' => 100 * $concordant / $total,
-            'opposition' => 100 * $opposed / $total,
-            'divergentNeutrality' => 100 * ($total - $concordant - $opposed) / $total,
+            'concordance' => $concordantEnd / 10,
+            'opposition' => ($opposedEnd - $concordantEnd) / 10,
+            'divergentNeutrality' => (1000 - $opposedEnd) / 10,
             'answers' => $answers,
             'candidates' => $candidates,
         ];

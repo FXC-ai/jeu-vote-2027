@@ -105,7 +105,7 @@ export default function Questionnaires({
                                     (questionnaire) => (
                                         <li
                                             key={questionnaire.id}
-                                            className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3"
+                                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3"
                                         >
                                             <span className="font-medium">
                                                 {questionnaire.status &&
@@ -133,14 +133,24 @@ export default function Questionnaires({
                                             </span>
                                             {questionnaire.status ===
                                                 'Terminé' && (
-                                                <Link
-                                                    className="text-emerald-800 underline"
-                                                    href={results(
-                                                        questionnaire.id,
-                                                    )}
-                                                >
-                                                    Résultats
-                                                </Link>
+                                                <div className="flex flex-wrap gap-3 text-emerald-800 underline">
+                                                    <Link
+                                                        href={results(
+                                                            questionnaire.id,
+                                                        )}
+                                                    >
+                                                        Résultats
+                                                    </Link>
+                                                    <Link
+                                                        href={
+                                                            results.url(
+                                                                questionnaire.id,
+                                                            ) + '#compare'
+                                                        }
+                                                    >
+                                                        Comparer
+                                                    </Link>
+                                                </div>
                                             )}
                                             <span className="shrink-0 text-sm text-stone-600">
                                                 {questionnaire.status && (

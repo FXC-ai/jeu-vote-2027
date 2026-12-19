@@ -29,24 +29,30 @@ class QuestionnaireComparisonController extends Controller
         $validated = $request->validate(['login' => $this->loginFormatRules()]);
         $login = Str::lower($validated['login']);
         $target = User::query()->where('login', $login)->first();
-        $result = $target?->allows_comparison ? $comparison->compare($questionnaire, $origin, $target) : null;
+        $result = null;
         $message = match (true) {
             $target === null => 'Utilisateur inconnu',
+            $target->is($origin) => 'Choisissez un autre profil.',
             ! $target->allows_comparison => 'Ce profil n’autorise pas les comparaisons',
-            $result === null => 'Les deux profils doivent avoir validé ce questionnaire.',
             default => null,
         };
+        if ($message === null) {
+            $result = $comparison->compare($questionnaire, $origin, $target);
+            if ($result === null) {
+                $message = 'Les deux profils doivent avoir validé ce questionnaire.';
+            }
+        }
 
         Inertia::encryptHistory();
         $response = Inertia::render('public/questionnaire-comparison', [
             'questionnaire' => $questionnaire->only('id', 'name'),
             'transversal' => $questionnaire instanceof QuestionnaireSample,
             'shared' => $shared,
-            'origin' => $origin->login,
+            'origin' => $origin->login ?? 'Mon profil',
             'login' => $login,
             'message' => $message,
             'comparison' => $result,
-        ])->toResponse($request);
+        ])->flash('comparisonChecked', true)->toResponse($request);
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import CandidateCharts, {
     type CandidateResult,
 } from '@/components/candidate-charts';
@@ -59,7 +60,7 @@ function AnswerScale({
             >
                 {[-3, -2, -1, 0, 1, 2, 3].map((value) => (
                     <span key={value} className="w-0 pt-1 text-sm">
-                        <span className="inline-block -translate-x-1/2">
+                        <span className="inline-block -translate-x-1/2 whitespace-nowrap">
                             {signed.format(value)}
                         </span>
                     </span>
@@ -86,6 +87,9 @@ function Results({
     comparison: Comparison;
     profiles: string[];
 }) {
+    const candidates = [...comparison.candidates].sort(([first], [second]) =>
+        first.name.localeCompare(second.name, 'fr'),
+    );
     const metrics = {
         Affinité: comparison.affinity,
         Concordance: comparison.concordance,
@@ -130,7 +134,7 @@ function Results({
             ))}
             <section className="min-w-0">
                 <h2 className="text-xl font-bold">Affinités par candidat</h2>
-                {comparison.candidates.map((pair) => (
+                {candidates.map((pair) => (
                     <ul className="mt-5 grid min-w-0 gap-1" key={pair[0].id}>
                         {pair.map((candidate, index) => (
                             <CandidateCharts
@@ -176,6 +180,21 @@ export default function QuestionnaireComparison({
     shared,
     transversal,
 }: Props) {
+    // Inertia omits flash data when restoring a page from history.
+    const checked = usePage().flash.comparisonChecked === true;
+    useEffect(() => {
+        if (!checked) {
+            router.reload();
+        }
+        const restore = (event: PageTransitionEvent) => {
+            if (event.persisted) window.location.reload();
+        };
+        window.addEventListener('pageshow', restore);
+        return () => window.removeEventListener('pageshow', restore);
+    }, [checked]);
+
+    if (!checked) return <p role="status">Vérification des accès…</p>;
+
     const back = transversal ? sampleResults : results;
     return (
         <div className="min-w-0 wrap-anywhere">

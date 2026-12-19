@@ -24,6 +24,7 @@ export default function ComparisonForm({
     const route = selected.transversal ? sampleComparison : comparison;
     return (
         <Form
+            id="compare"
             {...route.form(selected.id)}
             className="my-6 grid max-w-lg gap-3 rounded-xl border border-stone-200 bg-white p-5"
         >
