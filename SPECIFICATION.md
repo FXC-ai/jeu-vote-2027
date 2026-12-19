@@ -27,7 +27,7 @@
 - 6. Questionnaire	8
   - 6.1. Fonctionnement des questionnaires	8
     - 6.1.1 Évaluation des propositions	8
-    - 6.1.2 Retrait d’un candidat	8
+    - 6.1.2 Retrait et réactivation d’un candidat	8
     - 6.1.3 Modification des propositions	8
     - 6.1.4 Validation des questionnaires	9
     - 6.1.5 Accès aux résultats	10
@@ -66,8 +66,8 @@
   - 10.2 Comportement du second tour	18
   - 10.3 Ancien utilisateur	19
     - 10.3.1 Si un questionnaire a été validé au premier tour (Validé)	19
-    - 10.3.2 Questionnaire commencé mais non validé au premier tour (En cours ou A compléter)	19
-    - 10.3.3 Questionnaire jamais commencé (A Commencer)	20
+    - 10.3.2 Questionnaire en cours au premier tour	19
+    - 10.3.3 Questionnaire à faire au premier tour	20
     - 10.3.4 Validation des questionnaires entre les deux tours	20
   - 10.4 Nouvel utilisateur au second tour	20
   - 10.5 Cas particuliers des questionnaires	21
@@ -195,9 +195,9 @@ Toute personne disposant du login actuel et d’un jeton valide peut consulter l
 
 Accès en lecture et en écriture :
 
-Lorsque l’utilisateur renseigne un login valide accompagné du mot de passe correspondant, il dispose d’un accès complet à son profil. Il peut commencer de nouveaux questionnaires, reprendre ceux en cours et modifier ses réponses tant qu’ils n’ont pas été définitivement validés.
+Lorsque l’utilisateur renseigne un login valide accompagné du mot de passe correspondant, il dispose d’un accès complet à son profil. Il peut commencer de nouveaux questionnaires, reprendre ceux en cours et modifier ses réponses tant qu’elles ne sont pas verrouillées.
 
-Une fois un questionnaire validé, les réponses deviennent définitives et ne peuvent plus être modifiées. Cette restriction doit être appliquée et garantie côté backend.
+Le serveur interdit à l’utilisateur de modifier une note verrouillée, même si le questionnaire repasse en cours. Une modification de fond par l’administrateur supprime la note concernée selon le § 6.1.3.
 
 ## 4.3 Gestion d’un profil
 
@@ -223,40 +223,36 @@ Elle est organisée en trois niveaux : une vue d’ensemble de la progression de
 
 ### 5.1.1 Vue d’ensemble
 
-En haut de la page, une vue d’ensemble indique la progression globale de l’utilisateur, exprimée par le nombre de questionnaires validés sur le nombre total de questionnaires.
+En haut de la page, une vue d’ensemble indique la progression globale de l’utilisateur, exprimée par le nombre de questionnaires validés sur le nombre de questionnaires dans le périmètre. Les questionnaires sans proposition active sont exclus de la progression globale et de celle de chaque grand thème.
 
 ### 5.1.2 Thèmes généraux
 
-Chaque thème général est présenté sous la forme d’un bloc dépliable dont l’en-tête affiche son nom et la progression de l’utilisateur, exprimée par le nombre de questionnaires validés sur le nombre total de questionnaires du thème général.
+Chaque thème général est présenté sous la forme d’un bloc dépliable dont l’en-tête affiche son nom et la progression de l’utilisateur, exprimée par le nombre de questionnaires validés sur le nombre de questionnaires du thème général ayant au moins une proposition active.
 
-Deux boutons permettent d’accéder aux « Résultats du thème général » et à la « Comparaison du thème général ». Ces fonctionnalités ne deviennent accessibles que lorsque tous les questionnaires du thème général ont été définitivement validés.
+Deux boutons permettent d’accéder aux « Résultats du thème général » et à la « Comparaison du thème général ». Ces fonctionnalités ne deviennent accessibles que si le grand thème contient au moins un questionnaire dans le périmètre et que tous les questionnaires de ce périmètre sont validés.
 
 ### 5.1.3 Questionnaires de chaque thème général
 
-Chaque questionnaire peut présenter quatre statuts :
+Le statut dépend uniquement des propositions actives du questionnaire et des notes actuelles de l’utilisateur. Le site ne conserve aucun historique de validation. La jauge et le compteur indiquent le nombre de propositions actives notées, y compris depuis un autre questionnaire, sur le nombre de propositions actives.
 
-- À faire : l’utilisateur n’a pas encore commencé le questionnaire et aucune proposition n’a été notée. La jauge de progression est à 0 %, le compteur indique 0 proposition notée sur le nombre total de propositions et le bouton affiche « Démarrer ».
-- En cours : le questionnaire n’a jamais été définitivement validé, mais au moins une de ses propositions a déjà été notée, directement ou depuis un autre questionnaire. La jauge et le compteur reflètent le nombre de propositions déjà notées. Le bouton affiche « Continuer ». Ce statut est conservé tant que le questionnaire n’a pas été validé, même lorsque toutes les propositions ont été notées.
-- Terminé : toutes les propositions ont été notées et le questionnaire a été définitivement validé, manuellement ou automatiquement. La jauge affiche 100 %, le compteur indique N/N propositions et les boutons « Résultats » et « Comparer » deviennent accessibles.
-- À compléter : le questionnaire a déjà été définitivement validé, mais une ou plusieurs propositions ont été ajoutées ou ont subi une modification de fond nécessitant une nouvelle évaluation. La jauge et le compteur sont actualisés pour tenir compte des propositions à noter ou à réévaluer. Le bouton « Compléter » permet à l’utilisateur de reprendre le questionnaire sans pouvoir modifier ses autres réponses. Les résultats et les comparaisons deviennent temporairement indisponibles jusqu’à sa nouvelle validation.
+| Statut | Condition | Actions |
+| --- | --- | --- |
+| Hors périmètre | Aucune proposition active. | Questionnaire désactivé et exclu de la progression. |
+| À faire | Au moins une proposition active et aucune note sur ces propositions. | Démarrer |
+| En cours | Au moins une proposition active notée et au moins une proposition active sans note verrouillée. | Continuer |
+| Terminé | Au moins une proposition active et toutes les notes correspondantes verrouillées. | Résultats et Comparer |
 
-Une simple correction orthographique d’une proposition ne modifie pas le statut du questionnaire et ne nécessite pas de nouvelle évaluation.
+Un questionnaire peut donc être « En cours » avec une jauge à 100 % si une note reste modifiable. L’utilisateur doit alors valider le questionnaire. Si toutes les notes requises sont déjà verrouillées, la validation est automatique.
 
-Un questionnaire est automatiquement validé lorsque toutes les réponses aux propositions qu’il contient sont déjà verrouillées par la validation d’autres questionnaires. Dans ce cas, il passe directement au statut « Terminé », sans intervention de l’utilisateur.
-
-En revanche, si toutes les propositions ont été notées mais qu’au moins une réponse reste modifiable, l’utilisateur doit valider explicitement le questionnaire.
+Après un changement du catalogue, un questionnaire « Terminé » auquel il manque une note repasse « En cours » si au moins une note subsiste sur les propositions actives. Il repasse « À faire » si aucune ne subsiste et devient « Hors périmètre » s’il ne reste aucune proposition active. Les autres notes verrouillées restent protégées.
 
 ## 5.2 Questionnaire transversaux
 
 Le site propose également des questionnaires transversaux, conçus pour permettre aux utilisateurs d’obtenir rapidement des résultats en évaluant un nombre limité de propositions issues de différents thèmes.
 
-La page des questionnaire transversaux ont la même vue d’ensemble que les questionnaires par thème. En haut de la page, une vue d’ensemble indique donc la progression globale de l’utilisateur, exprimée par le nombre de questionnaires transversaux validés sur le nombre total de questionnaires transversaux.
+La vue d’ensemble indique le nombre de questionnaires transversaux validés sur le nombre de questionnaires transversaux ayant au moins une proposition active. Les statuts, compteurs, jauges et boutons suivent les règles du § 5.1.3.
 
-Chaque questionnaire transversal est composé d’un échantillon de propositions identiques pour tous les utilisateurs, afin de permettre la comparaison de leurs réponses sur une même base.
-
-Chaque questionnaire dispose d’une jauge de progression et d’un compteur indiquant le nombre de propositions notées sur le nombre total de propositions.
-
-Comme pour les questionnaires par thème, les boutons disponibles s’adaptent au statut du questionnaire : « Démarrer », « Continuer », « Compléter », « Résultats » et « Comparer ».
+L’administrateur choisit les propositions de chaque échantillon, identique pour tous les utilisateurs. L’ajout d’une proposition au catalogue ne modifie aucun échantillon. Les changements apportés à une proposition déjà sélectionnée s’appliquent à tous les questionnaires qui la contiennent.
 
 # 6. Questionnaire
 
@@ -270,49 +266,49 @@ L’utilisateur évalue chaque proposition sur une échelle de valeurs entières
 
 Les réponses sont communes à tous les questionnaires contenant une même proposition. Lorsqu’une proposition est notée dans un questionnaire, sa note est automatiquement reportée dans tous les autres questionnaires où elle apparaît, y compris entre le premier et le second tour.
 
-Une réponse reste modifiable jusqu’à son verrouillage définitif. La validation d’un questionnaire verrouille toutes les réponses aux propositions qu’il contient, quel que soit le questionnaire ou le tour dans lequel elles apparaissent.
+Une réponse reste modifiable jusqu’à son verrouillage définitif. La validation d’un questionnaire verrouille toutes les réponses aux propositions actives qu’il contient, quel que soit le questionnaire ou le tour dans lequel elles apparaissent.
 
 La perte d’anonymat entrainée par une proposition déjà notée via un autre questionnaire validé est assumée.
 
-### 6.1.2 Retrait d’un candidat
+### 6.1.2 Retrait et réactivation d’un candidat
 
-Lorsqu’un candidat est retiré du site, il devient inactif, ainsi que l’ensemble des propositions qui lui sont associées. Ces données restent conservées dans la base de données, mais ne sont plus prises en compte dans les questionnaires, les résultats et les comparaisons.
+Le candidat et chacune de ses propositions ont un état d’activation indépendant. Une proposition ne peut participer à une évaluation que si elle est elle-même active et si son candidat est actif.
 
-Les questionnaires précédemment validés qui contenaient des propositions de ce candidat conservent leur statut « Terminé ». Les propositions du candidat retiré disparaissent des questionnaires et les compteurs de progression sont actualisés en conséquence.
+Le retrait désactive uniquement le candidat. Toutes ses propositions deviennent inactives par héritage. Le site conserve les propositions, les notes et leurs verrouillages. Il les exclut des questionnaires, du tableau de bord, des profils partagés, des résultats et des comparaisons. Les compteurs et les statuts sont recalculés selon le § 5.1.3. Un questionnaire validé reste « Terminé » s’il conserve au moins une proposition active.
 
-Les réponses enregistrées aux propositions du candidat retiré sont conservées dans la base de données, mais deviennent inactives.
-
-Si un questionnaire ne contient plus aucune proposition active après le retrait d’un candidat, il est considéré comme hors périmètre et ne compte plus dans les conditions de progression et de validation des résultats agrégés.
+La réactivation du candidat rend de nouveau disponibles les propositions restées individuellement actives, avec leurs notes et leurs verrouillages encore présents. Les propositions retirées individuellement restent désactivées.
 
 ### 6.1.3 Modification des propositions
 
-Modification de fond d’une proposition :
+**Administration du catalogue**
 
-Lorsqu’une proposition subit une modification de fond, les réponses précédemment attribuées à cette proposition doivent être réévaluées, y compris celles qui avaient été définitivement verrouillées.
+L’administrateur utilise des commandes Artisan pour retirer ou réactiver un candidat, ajouter, corriger, modifier, désactiver ou réactiver une proposition. Il choisit explicitement entre correction et modification de fond. Chaque opération est atomique. Avant toute suppression définitive de notes, la commande présente la proposition, le changement prévu, le nombre de notes à supprimer et le nombre de questionnaires concernés. Elle demande confirmation, sauf si l’administrateur a fourni une option explicite pour automatiser cette confirmation. Un refus laisse les données intactes.
 
-Tous les questionnaires précédemment validés contenant cette proposition passent alors au statut « À compléter ». L’ancienne réponse est conservée dans la base de données, mais n’est plus considérée comme une évaluation valide de la proposition modifiée.
+**Modification de fond**
 
-L’utilisateur peut attribuer une nouvelle note à la proposition concernée, sans pouvoir modifier ses réponses aux autres propositions déjà verrouillées.
+Le nouveau texte remplace définitivement l’ancien. Le site supprime toutes les notes de cette proposition pour tous les profils, y compris les notes provisoires et verrouillées, même si la proposition ou son candidat est inactif. Il ne conserve ni version antérieure du texte ni archive des notes supprimées. Les autres propositions, leurs notes et leurs verrouillages restent intacts.
 
-Une fois toutes les propositions en attente de réévaluation notées, l’utilisateur peut cliquer sur le bouton « Valider ». Les nouvelles notes sont alors définitivement verrouillées et automatiquement reportées dans tous les questionnaires où figurent les propositions concernées.
+À la prochaine évaluation, la nouvelle formulation apparaît sans note présélectionnée. Le candidat, son parti et la source restent masqués pendant l’évaluation. L’utilisateur attribue une nouvelle note puis valide le questionnaire. Cette validation verrouille la note dans tous les questionnaires concernés. Ceux qui remplissent alors les conditions du § 5.1.3 retrouvent automatiquement le statut « Terminé ».
 
-Tous les questionnaires précédemment validés contenant ces propositions retrouvent automatiquement le statut « Terminé », à condition que toutes les réponses aux propositions actives du questionnaire soient verrouillées. Dans le cas contraire, ils conservent le statut « À compléter » jusqu’à ce que toutes les propositions concernées aient été évaluées et validées.
+**Correction orthographique**
 
-Correction orthographique :
+Une correction orthographique ou typographique conserve toutes les notes, leurs verrouillages et les statuts. Il en va de même pour une correction des métadonnées, par exemple de l’URL source, lorsque le sens et l’attribution de la proposition restent inchangés.
 
-Une simple correction orthographique ne nécessite aucune nouvelle évaluation et ne modifie pas le statut des questionnaires.
+**Ajout**
 
-Ajout d’une proposition :
+La proposition rejoint son questionnaire thématique. L’administrateur reste seul responsable de la composition des questionnaires transversaux (§ 5.2). La nouvelle proposition active entre dans les compteurs des questionnaires qui la contiennent et doit être notée avant validation.
 
-Lorsqu’une proposition est ajoutée, tous les questionnaires précédemment validés qui la contiennent passent au statut « À compléter ».
+**Désactivation et réactivation**
 
-L’utilisateur doit évaluer cette nouvelle proposition, puis valider le questionnaire. La réponse est alors définitivement verrouillée dans tous les questionnaires où elle apparaît.
+Supprimer une proposition signifie la désactiver. La proposition, ses notes et leurs verrouillages restent en base. Les mêmes exclusions qu’au § 6.1.2 s’appliquent. Les questionnaires sont recalculés sur les propositions actives restantes. La réactivation rétablit les notes et les verrouillages conservés dès que le candidat est actif. Elle ne restaure jamais une note supprimée après une modification de fond.
 
-Les questionnaires précédemment validés retrouvent automatiquement le statut « Terminé » dès lors que toutes les réponses aux propositions actives du questionnaire sont verrouillées.
+**Questionnaire ouvert pendant un changement du catalogue**
 
-Suppression d’une proposition :
+À chaque enregistrement et à chaque validation, le serveur vérifie que les réponses portent toujours sur le contenu présenté à l’utilisateur. Il enregistre les autres réponses valides et refuse toute note envoyée pour une ancienne formulation. Il refuse aussi la validation tant qu’une proposition active doit être notée. Une simple correction orthographique ne déclenche pas ce refus.
 
-Lorsqu’une proposition est supprimée, elle disparaît des questionnaires concernés. Les compteurs de progression, les résultats, les comparaisons et le statut sont mis à jour selon les propositions restantes. Le questionnaire passe au statut « Terminé » si toutes les réponses restantes sont verrouillées. S’il ne reste aucune proposition active, le questionnaire est hors périmètre.
+Si une proposition a changé de fond, le site actualise le questionnaire, affiche le nouveau texte sans note présélectionnée et positionne l’utilisateur sur la première proposition à noter. Il affiche le message suivant.
+
+> Une ou plusieurs propositions ont été modifiées depuis l’ouverture de ce questionnaire. Veuillez les évaluer avant de valider vos réponses.
 
 ### 6.1.4 Validation des questionnaires
 
@@ -320,16 +316,16 @@ La validation d’un questionnaire peut être manuelle ou automatique.
 
 Validation manuelle :
 
-Lorsque l’utilisateur clique sur « Valider », deux situations sont possibles :
+Après les contrôles du § 6.1.3, la validation porte uniquement sur les propositions actives d’un questionnaire dans le périmètre. Deux situations sont possibles :
 
 - Si toutes les propositions ont été notées, un message de félicitations confirme la validation et propose un bouton permettant d’accéder aux résultats.
 - Si certaines propositions n’ont pas été notées, un message d’erreur apparaît et les propositions concernées sont signalées par un point d’exclamation.
 
-La validation définitive verrouille toutes les réponses aux propositions du questionnaire, y compris lorsqu’elles apparaissent dans d’autres questionnaires.
+La validation définitive verrouille toutes les réponses aux propositions actives du questionnaire, y compris lorsqu’elles apparaissent dans d’autres questionnaires.
 
 Validation automatique :
 
-Lorsqu’un questionnaire contient uniquement des propositions dont les réponses ont déjà été définitivement verrouillées par la validation d’autres questionnaires, il est automatiquement validé, sans intervention de l’utilisateur.
+Un questionnaire ayant au moins une proposition active est automatiquement validé lorsque toutes ses propositions actives ont déjà une note verrouillée.
 
 Cette règle s’applique aux questionnaires par thème et aux questionnaires transversaux, au premier comme au second tour.
 
@@ -337,11 +333,11 @@ Le simple fait d’avoir noté toutes les propositions ne suffit donc pas à dé
 
 ### 6.1.5 Accès aux résultats
 
-Les résultats et les comparaisons d’un questionnaire ou d’un thème deviennent accessibles uniquement après validation définitive du questionnaire concerné ou de tous les questionnaires du grand thème concerné. Le questionnaire est automatiquement validé lorsque toutes les réponses à ses propositions actives sont déjà verrouillées par la validation d’autres questionnaires. L’accès aux résultats peut se faire de la même manière que pour un questionnaire validé manuellement.
+Le serveur recalcule les droits d’accès et les résultats à chaque consultation. Seul un questionnaire « Terminé » donne accès à ses résultats. Pour un grand thème, au moins un questionnaire doit être dans le périmètre et chacun doit avoir le statut « Terminé ». Pour une comparaison, ces conditions doivent être remplies par les deux profils, sous réserve des autorisations du § 8.1.
 
-Ils sont calculés à chaque consultation à partir des propositions et des réponses disponibles dans le périmètre concerné. Si un questionnaire passe au statut « À compléter », ces fonctionnalités deviennent temporairement indisponibles jusqu’à sa nouvelle validation.
+Si une note requise manque après un changement du catalogue, les résultats et les comparaisons du questionnaire et du grand thème concernés sont suspendus jusqu’à validation manuelle ou automatique. Les questionnaires hors périmètre ne bloquent pas le grand thème.
 
-Concernant les résultats généraux, il sont recalculés à chaque fois que l’utilisateur consulte son dashboard sur la base de l’ensemble des propositions qu’il a déjà verrouillées.
+Les résultats globaux restent accessibles sur les propositions actives dont la note est verrouillée. Les comparaisons globales sont recalculées sur les seules propositions actives dont les deux profils ont verrouillé la note, selon le § 8.4. Les notes supprimées ou inactives ne figurent ni dans les calculs ni sur le tableau de bord, y compris en lecture seule.
 
 ### 6.1.6 Sauvegarde des réponses
 
@@ -421,7 +417,7 @@ Un candidat actif ne disposant d’aucune proposition dans le périmètre consid
 
 ## 7.2 Résultat d’un questionnaire
 
-Les résultats d’un questionnaire deviennent accessibles uniquement lorsque toutes ses propositions ont été notées et que le questionnaire a été définitivement validé. La validation donne donc accès aux résultats qui révèleront l’identité du candidat à l’origine de chaque proposition et permet de comparer ses résultats avec ceux d’un autre utilisateur ayant validé le même questionnaire.
+Les résultats d’un questionnaire sont accessibles uniquement lorsqu’il a le statut « Terminé » (§ 5.1.3). La validation donne donc accès aux résultats qui révèleront l’identité du candidat à l’origine de chaque proposition et permet de comparer ses résultats avec ceux d’un autre utilisateur ayant validé le même questionnaire.
 
 La page de résultats présente trois éléments :
 
@@ -433,21 +429,19 @@ Si un candidat ne possède aucune proposition dans le questionnaire, aucun score
 
 ## 7.3 Résultat d’un thème général
 
-Les résultats d’un thème général deviennent accessibles lorsque tous les questionnaires qui lui sont associés ont été définitivement validés. La comparaison avec un autre profil devient également disponible, à condition que celui-ci ait validé les mêmes questionnaires.
+Les résultats d’un thème général sont accessibles lorsque ses questionnaires dans le périmètre sont tous validés et qu’il en reste au moins un (§ 6.1.5). La comparaison avec un autre profil devient également disponible, à condition que celui-ci ait validé les mêmes questionnaires.
 
-Les résultats sont calculés à partir de l’ensemble des propositions individuelles appartenant aux questionnaires du thème général. Le score d’affinité de chaque candidat correspond à la moyenne des notes attribuées à ses propositions, et non à la moyenne des scores obtenus dans les différents questionnaires.
+Les résultats sont calculés à partir de l’ensemble des propositions actives des questionnaires du thème général. Le score d’affinité de chaque candidat correspond à la moyenne des notes attribuées à ses propositions, et non à la moyenne des scores obtenus dans les différents questionnaires.
 
 La page présente trois éléments :
 
 - Le score d’affinité avec chaque candidat (section 7.1.1).
 - La répartition des réponses pour chaque candidat (section 7.1.2).
-- Un podium pour chaque questionnaire du thème général, mettant en évidence les deux candidats avec lesquels l’utilisateur présente les niveaux d’affinité les plus élevés dans le questionnaire concerné.
+- Un podium pour chaque questionnaire du thème général ayant au moins une proposition active, mettant en évidence les deux candidats avec lesquels l’utilisateur présente les niveaux d’affinité les plus élevés dans le questionnaire concerné.
 
 ## 7.4 Résultats globaux
 
-Le site propose à l’utilisateur un Dashboard depuis lequel il peut demander un calcul du résultat global sur la base de toutes les propositions qu’il a déjà verrouillée.
-
-Les résultats sont calculés à partir de l’ensemble des propositions notées actives et verrouillées par l’utilisateur. Le calcul est fat selon les mêmes règles d’agrégation que les résultats d’un thème général.
+Depuis son tableau de bord, l’utilisateur peut à tout moment consulter ses résultats globaux. Le calcul porte sur les propositions actives dont la note est verrouillée et suit les mêmes règles d’agrégation que pour un thème général.
 
 La page présente trois éléments :
 
@@ -461,9 +455,9 @@ Les résultats s’accompagnent d’un niveau de fiabilité. Ce niveau de fiabil
 
 ## 8.1 Les différentes métriques de comparaison
 
-Les pages de comparaison permettent de confronter les réponses de deux utilisateurs afin de mesurer leurs convergences et leurs divergences politiques. Pour lancer une comparaison, l’utilisateur doit renseigner le login d’un second profil. Les deux profils doivent avoir définitivement validé les questionnaires correspondant au périmètre de comparaison sélectionné.
+Les pages de comparaison permettent de confronter les réponses de deux utilisateurs afin de mesurer leurs convergences et leurs divergences politiques. Pour lancer une comparaison, l’utilisateur doit renseigner le login d’un second profil.
 
-Pour une comparaison de questionnaire, les 2 utilisateurs doivent avoir validés le questionnaire. Pour une comparaison de grand thème les 2 utilisateurs doivent avoir validés tous les questionnaires rattachés au grand thème concerné. Pour la comparaison globale, le site s’appuie sur l’ensembles des propositions verrouillées par les 2 utilisateurs. Si une proposition n’a été notées que par l’un des deux alors elle ne sera pas prise en compte pour la comparaison.
+Pour comparer un questionnaire ou un grand thème, les deux profils doivent remplir les conditions de validation du § 6.1.5. La comparaison globale porte sur les propositions actives dont les deux profils ont verrouillé la note, sans exiger la validation de tous les questionnaires (§ 8.4).
 
 Le profil de départ est celui du propriétaire connecté ou celui ouvert en lecture seule avec un jeton valide. La personne qui lance la comparaison renseigne le login actuel du profil recherché. Seul le profil recherché doit avoir activé l’autorisation de comparaison. Si le login est inconnu, y compris s’il s’agit d’un ancien login, le site affiche « Utilisateur inconnu ». Si le profil recherché a désactivé les comparaisons, le site affiche « Ce profil n’autorise pas les comparaisons ».
 
@@ -546,9 +540,9 @@ Les deux profils sont également identifiés par leur login afin de permettre à
 
 ## 8.3 Comparaison des résultats d’un thème général
 
-La comparaison des résultats d’un thème général devient accessible lorsque les deux profils ont définitivement validé l’ensemble des questionnaires qui lui sont associés.
+La comparaison d’un grand thème exige au moins un questionnaire dans le périmètre et la validation de chacun de ces questionnaires par les deux profils (§ 6.1.5).
 
-Les indicateurs de comparaison sont calculés à partir de toutes les propositions appartenant aux questionnaires du thème général, selon les mêmes méthodes que pour la comparaison d’un questionnaire isolé.
+Les indicateurs de comparaison sont calculés à partir de toutes les propositions actives des questionnaires du thème général, selon les mêmes méthodes que pour la comparaison d’un questionnaire isolé.
 
 La page présente les éléments suivants :
 
@@ -597,7 +591,7 @@ Elle doit notamment expliquer :
 - Comment fonctionne le moteur de comparaison entre deux profils.
 - Pourquoi certains candidats disposent de peu de propositions, voire d’aucune, dans certains questionnaires.
 - Pourquoi la validation d’un questionnaire est définitive.
-- Pourquoi un questionnaire précédemment validé peut repasser au statut « À compléter ».
+- Pourquoi un questionnaire validé peut repasser « En cours » ou « À faire » après un changement du catalogue.
 - Quelles sont les conséquences de la perte du login ou du mot de passe, en l’absence de procédure de récupération de compte.
 
 ## 9.3 Page « À propos »
@@ -649,9 +643,9 @@ Au second tour, les questionnaires, les résultats et les comparaisons sont auto
 
 Les réponses aux propositions des deux candidats finalistes sont communes aux deux tours. Toute réponse donnée au premier tour est automatiquement reportée au second tour, et inversement. Cette synchronisation reste active après l’activation du second tour : l’utilisateur peut donc continuer à compléter ses questionnaires dans l’un ou l’autre mode sans avoir à évaluer plusieurs fois une même proposition.
 
-Lorsqu’un questionnaire a été définitivement validé au premier tour, toutes les réponses qu’il contient sont verrouillées. Si la version du second tour ne contient que des propositions dont les réponses sont ainsi verrouillées, elle est automatiquement validée, sans intervention de l’utilisateur.
+Lorsqu’un questionnaire a été définitivement validé au premier tour, toutes les réponses qu’il contient sont verrouillées. Si la version du second tour contient au moins une proposition active et que toutes ses notes sont ainsi verrouillées, elle est automatiquement validée, sans intervention de l’utilisateur.
 
-Cette règle s’applique également dans le sens inverse : un questionnaire du premier tour est automatiquement validé si toutes les réponses aux propositions qu’il contient ont déjà été verrouillées depuis d’autres questionnaires.
+La même règle de validation automatique s’applique au premier tour (§ 5.1.3).
 
 ## 10.3 Ancien utilisateur
 
@@ -671,35 +665,21 @@ Aucune nouvelle validation n’est nécessaire et l’utilisateur peut directeme
 
 Si le questionnaire ne contient aucune proposition des finalistes, il est considéré comme hors périmètre du second tour, conformément aux règles définies dans la section 10.5.
 
-### 10.3.2 Questionnaire commencé mais non validé au premier tour (En cours ou A compléter)
+### 10.3.2 Questionnaire en cours au premier tour
 
-Questionnaire en cours au premier tour
+Les réponses aux propositions actives des finalistes sont conservées. Le statut de chaque questionnaire est recalculé dans le périmètre du tour sélectionné selon le § 5.1.3. Un questionnaire peut être « En cours » au premier tour et « Terminé » au second si seules des propositions de candidats éliminés restent à noter.
 
-Lorsqu’un utilisateur a commencé un questionnaire au premier tour sans l’avoir définitivement validé, les réponses déjà données aux propositions des deux finalistes sont conservées.
+L’ajout ou la modification de fond d’une proposition d’un finaliste affecte les questionnaires qui la contiennent dans les deux tours. Les autres notes verrouillées restent inchangées. Si le changement concerne uniquement un candidat éliminé, il n’affecte pas le second tour.
 
-Les propositions des candidats éliminés ne sont plus affichées dans la version du second tour. L’utilisateur peut alors reprendre son questionnaire et évaluer les propositions restantes auxquelles il n’a pas encore répondu.
+### 10.3.3 Questionnaire à faire au premier tour
 
-Une fois toutes les propositions notées, il peut valider définitivement le questionnaire. Si toutes les réponses sont déjà verrouillées par la validation d’autres questionnaires, la validation est automatique. Si le questionnaire a un statut « A compléter » au premier tour et que cela est dû à une proposition qui se retrouve au second tour, alors le questionnaire conserve son statut « A compléter »
-
-Questionnaire « À compléter » au premier tour
-
-Lorsqu’un questionnaire précédemment validé passe au statut « À compléter » à la suite de l’ajout ou de la modification de fond d’une proposition, seules les propositions concernées doivent être évaluées ou réévaluées.
-
-Au second tour, seules les propositions des deux finalistes sont prises en compte. Si aucune des propositions nécessitant une nouvelle évaluation ne concerne les finalistes, le questionnaire du second tour conserve son statut « Terminé ».
-
-Dans le cas contraire, il passe au statut « À compléter » jusqu’à ce que les propositions concernées aient été réévaluées et que le questionnaire soit de nouveau validé, manuellement ou automatiquement.
-
-### 10.3.3 Questionnaire jamais commencé (A Commencer)
-
-Lorsqu’un utilisateur n’a jamais commencé un questionnaire au premier tour, il accède directement à sa version du second tour, qui contient uniquement les propositions des deux candidats finalistes.
-
-Il peut alors évaluer ces propositions et valider définitivement le questionnaire selon les règles habituelles du second tour.
+L’utilisateur peut commencer directement au second tour. Il évalue les propositions actives des finalistes et valide le questionnaire selon les règles habituelles. Si aucune proposition active ne relève du second tour, le questionnaire est hors périmètre (§ 10.5).
 
 ### 10.3.4 Validation des questionnaires entre les deux tours
 
 Les réponses aux propositions des deux candidats finalistes sont communes aux deux tours. Lorsqu’une proposition est évaluée dans un mode, sa note est automatiquement reportée dans l’autre.
 
-La validation définitive d’un questionnaire verrouille toutes les réponses aux propositions qu’il contient, quel que soit le tour dans lequel elles apparaissent. Ces réponses ne peuvent donc plus être modifiées dans l’autre mode, même si le questionnaire correspondant n’a pas encore été validé.
+La validation définitive d’un questionnaire verrouille toutes les réponses aux propositions actives qu’il contient, quel que soit le tour dans lequel elles apparaissent. Ces réponses ne peuvent donc plus être modifiées dans l’autre mode, même si le questionnaire correspondant n’a pas encore été validé.
 
 Questionnaires par thème
 
@@ -711,13 +691,11 @@ Questionnaires transversaux
 
 Les questionnaires transversaux du second tour sont reconstruits à partir des propositions des deux finalistes. Ils disposent donc de leur propre statut de validation, indépendamment des questionnaires transversaux du premier tour.
 
-Les réponses déjà enregistrées sont automatiquement récupérées. Lorsqu’un questionnaire transversal du second tour contient uniquement des propositions dont les réponses sont déjà verrouillées, il est automatiquement validé.
+Les réponses déjà enregistrées sont automatiquement récupérées. La validation automatique suit les conditions du § 5.1.3.
 
 Règle générale de validation automatique
 
-Quel que soit le type de questionnaire ou le tour considéré, un questionnaire est automatiquement validé dès lors que toutes les réponses aux propositions qu’il contient ont été définitivement verrouillées par la validation d’autres questionnaires.
-
-Dans le cas contraire, il conserve son statut jusqu’à sa validation selon les règles habituelles.
+Pour chaque tour, le statut est calculé selon le § 5.1.3. La validation automatique exige au moins une proposition active dans le périmètre et une note verrouillée pour chacune de ces propositions.
 
 ## 10.4 Nouvel utilisateur au second tour
 
@@ -797,7 +775,7 @@ Après l’activation du second tour, le mode « Premier tour » reste entièrem
 
 Les réponses aux propositions des deux finalistes sont automatiquement synchronisées entre les deux tours. Une réponse donnée dans un mode apparaît donc également dans l’autre.
 
-La validation définitive d’un questionnaire verrouille toutes les réponses aux propositions qu’il contient, dans les deux modes. Ainsi, lorsqu’un questionnaire est validé au second tour, les réponses correspondantes ne peuvent plus être modifiées au premier tour, même si le questionnaire de ce dernier n’a pas encore été validé.
+La validation définitive d’un questionnaire verrouille toutes les réponses aux propositions actives qu’il contient, dans les deux modes. Ainsi, lorsqu’un questionnaire est validé au second tour, les réponses correspondantes ne peuvent plus être modifiées au premier tour, même si le questionnaire de ce dernier n’a pas encore été validé.
 
 Les questionnaires des deux tours conservent néanmoins leurs propres conditions de validation, puisqu’ils ne contiennent pas nécessairement les mêmes propositions.
 
