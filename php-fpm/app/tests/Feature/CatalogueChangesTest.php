@@ -4,6 +4,8 @@ use App\Models\Proposal;
 use App\Models\ProposalRating;
 use App\Models\QuestionnaireSample;
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 it('restores candidate ratings without reactivating individually withdrawn proposals', function () {
     $token = str_repeat('a', 64);
@@ -113,11 +115,16 @@ it('discards stale scores but saves unaffected answers and blocks stale validati
     $sample = QuestionnaireSample::factory()->create();
     $sample->proposals()->attach($proposal);
     ProposalRating::factory()->for($owner)->for($proposal)->create(['locked_at' => now()]);
-    $this->actingAs($owner);
+    $this->actingAs($owner)->get(route('samples.index'))->assertInertia(fn ($page) => $page
+        ->where('generalThemes.0.questionnaires.0.activeProposalCount', 1)
+        ->where('generalThemes.0.questionnaires.0.rated', 1)
+        ->where('generalThemes.0.questionnaires.0.status', 'Terminé'));
     $this->artisan('catalogue:edit', ['proposal' => $proposal->id, 'action' => 'rewrite',
         '--text' => 'Mesure révisée', '--force' => true])->assertSuccessful();
 
     $this->get(route('samples.index'))->assertInertia(fn ($page) => $page
+        ->where('generalThemes.0.questionnaires.0.activeProposalCount', 1)
+        ->where('generalThemes.0.questionnaires.0.rated', 0)
         ->where('generalThemes.0.questionnaires.0.status', 'À faire'));
     $this->put(route('questionnaires.rate_batch', $proposal->theme_id), ['answers' => [
         ['proposal_id' => $proposal->id, 'score' => -3],
@@ -165,4 +172,83 @@ it('restores results and comparisons after revalidating the shared answer from a
     }
     $this->get(route('questionnaires.results', $proposal->theme_id))->assertOk();
     $this->get($themeComparison)->assertInertia(fn ($page) => $page->where('comparison.total', 2));
+});
+
+it('warns about a changed proposal when saving a different individual answer', function () {
+    $changedProposal = Proposal::factory()->create();
+    $unchangedProposal = Proposal::factory()->for($changedProposal->theme)->create();
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->get(route('questionnaires.show', $changedProposal->theme_id))->assertOk();
+    $this->artisan('catalogue:edit', ['proposal' => $changedProposal->id, 'action' => 'rewrite',
+        '--text' => 'Nouveau contenu'])->assertSuccessful();
+
+    $this->put(route('questionnaires.rate', [$unchangedProposal->theme_id, $unchangedProposal]), ['score' => 1])
+        ->assertSessionHas('catalogueChanged', true);
+    $this->get(route('questionnaires.show', $changedProposal->theme_id))->assertInertia(fn ($page) => $page
+        ->where('proposals.0.score', null)->where('proposals.1.score', 1));
+});
+
+it('rejects a previously displayed text after a second rewrite', function () {
+    $proposal = Proposal::factory()->create();
+    $owner = User::factory()->create();
+    $this->artisan('catalogue:edit', ['proposal' => $proposal->id, 'action' => 'rewrite',
+        '--text' => 'Première réécriture'])->assertSuccessful();
+    $evaluation = route('questionnaires.show', $proposal->theme_id);
+    $previousChanges = $this->actingAs($owner)->get($evaluation)->inertiaProps('contentChanges');
+    $this->artisan('catalogue:edit', ['proposal' => $proposal->id, 'action' => 'rewrite',
+        '--text' => 'Deuxième réécriture'])->assertSuccessful();
+
+    $this->put(route('questionnaires.rate', [$proposal->theme_id, $proposal]), [
+        'score' => -2, 'contentChanges' => $previousChanges,
+    ])->assertSessionHas('catalogueChanged', true);
+    $this->get($evaluation)->assertInertia(fn ($page) => $page
+        ->where('proposals.0.text', 'Deuxième réécriture')->where('proposals.0.score', null));
+});
+
+it('refuses to delete ratings for an identical rewrite or an unknown action', function (string $action) {
+    $proposal = Proposal::factory()->create();
+    $rating = ProposalRating::factory()->for($proposal)->create();
+
+    $this->artisan('catalogue:edit', ['proposal' => $proposal->id, 'action' => $action,
+        '--text' => $proposal->text, '--force' => true])->assertExitCode(2);
+
+    $this->assertModelExists($rating);
+})->with(['rewrite', 'unknown']);
+
+it('rejects invalid catalogue input without changing the existing proposal', function () {
+    $proposal = Proposal::factory()->create();
+    $this->artisan("catalogue:status proposal {$proposal->id} unknown")->assertExitCode(2);
+    $this->artisan('catalogue:add', [
+        'candidate' => $proposal->candidate_id, 'theme' => $proposal->theme_id,
+        'text' => 'Proposition', 'source_title' => 'Source', 'source_url' => 'adresse invalide',
+    ])->assertExitCode(2);
+
+    $this->assertDatabaseCount('proposals', 1);
+    expect($proposal->refresh()->is_active)->toBeTrue();
+});
+
+it('cancels a rewrite when a rating arrives after the impact preview', function () {
+    $proposal = Proposal::factory()->create();
+    $output = new class($proposal) extends BufferedOutput
+    {
+        public function __construct(private Proposal $proposal)
+        {
+            parent::__construct();
+        }
+
+        protected function doWrite(string $message, bool $newline): void
+        {
+            parent::doWrite($message, $newline);
+            if (str_contains($message, 'Notes à supprimer : 0')) {
+                ProposalRating::factory()->for($this->proposal)->create();
+            }
+        }
+    };
+
+    $exitCode = Artisan::call('catalogue:edit', ['proposal' => $proposal->id,
+        'action' => 'rewrite', '--text' => 'Mesure modifiée'], $output);
+
+    expect($exitCode)->toBe(1);
+    expect($proposal->fresh()->text)->toBe($proposal->text);
+    $this->assertDatabaseCount('proposal_ratings', 1);
 });

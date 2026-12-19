@@ -32,23 +32,31 @@ class EditCatalogueProposal extends Command
             return self::INVALID;
         }
 
-        $proposal = Proposal::query()->findOrFail($this->argument('proposal'));
+        $previewedProposal = Proposal::query()->findOrFail($this->argument('proposal'));
         $changes = $validator->validated();
         if ($action === 'correct') {
-            $proposal->forceFill($changes)->save();
+            $updated = Proposal::query()->whereKey($previewedProposal->id)
+                ->where('text', $previewedProposal->text)
+                ->where('content_changed_at', $previewedProposal->content_changed_at)
+                ->update($changes);
+            if (! $updated) {
+                $this->error('La proposition a changé. Relancez la commande.');
+
+                return self::FAILURE;
+            }
 
             return self::SUCCESS;
         }
 
-        if ($proposal->text === $changes['text']) {
+        if ($previewedProposal->text === $changes['text']) {
             $this->error('Le texte proposé est identique.');
 
             return self::INVALID;
         }
 
-        $ratingCount = $proposal->ratings()->count();
-        $questionnaireCount = 1 + $proposal->samples()->count();
-        $this->line("Texte actuel : {$proposal->text}");
+        $ratingCount = $previewedProposal->ratings()->count();
+        $questionnaireCount = 1 + $previewedProposal->samples()->count();
+        $this->line("Texte actuel : {$previewedProposal->text}");
         $this->line("Texte proposé : {$changes['text']}");
         $this->line("Notes à supprimer : {$ratingCount}");
         $this->line("Questionnaires concernés : {$questionnaireCount}");
@@ -56,16 +64,19 @@ class EditCatalogueProposal extends Command
             return self::FAILURE;
         }
 
-        return DB::transaction(function () use ($proposal, $changes, $ratingCount): int {
-            $current = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
-            if ($current->text !== $proposal->text || $current->ratings()->count() !== $ratingCount) {
-                $this->error('Le texte ou le nombre de notes a changé. Relancez la commande.');
+        return DB::transaction(function () use ($previewedProposal, $changes, $ratingCount, $questionnaireCount): int {
+            $currentProposal = Proposal::query()->lockForUpdate()->findOrFail($previewedProposal->id);
+            if ($currentProposal->text !== $previewedProposal->text
+                || $currentProposal->content_changed_at !== $previewedProposal->content_changed_at
+                || $currentProposal->ratings()->count() !== $ratingCount
+                || 1 + $currentProposal->samples()->count() !== $questionnaireCount) {
+                $this->error('La proposition ou l’impact de la modification a changé. Relancez la commande.');
 
                 return self::FAILURE;
             }
-            $current->content_changed_at = now()->format('Y-m-d H:i:s.u');
-            $current->ratings()->delete();
-            $current->forceFill($changes)->save();
+            $currentProposal->content_changed_at = now()->format('Y-m-d H:i:s.u');
+            $currentProposal->ratings()->delete();
+            $currentProposal->forceFill($changes)->save();
 
             return self::SUCCESS;
         });

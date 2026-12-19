@@ -7,6 +7,7 @@ use App\Models\Theme;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -42,9 +43,10 @@ class QuestionnaireEvaluationController extends Controller
 
         return DB::transaction(function () use ($request, $questionnaire, $proposal, $data): RedirectResponse {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $currentProposal = $questionnaire->activeProposals()->sharedLock()->findOrFail($proposal);
-            if ($currentProposal->content_changed_at !== $request->input("contentChanges.$proposal")) {
-                return $this->refreshQuestionnaire($questionnaire);
+            $staleByProposalId = $this->checkContentChanges($request, $questionnaire);
+            abort_unless($staleByProposalId->has($proposal), 404);
+            if ($staleByProposalId->get($proposal)) {
+                return $this->showAfterSaving($questionnaire, true);
             }
             $rating = $user->proposalRatings()->firstOrNew(['proposal_id' => $proposal]);
             if ($rating->locked_at !== null) {
@@ -53,7 +55,7 @@ class QuestionnaireEvaluationController extends Controller
             $rating->score = (int) $data['score'];
             $rating->save();
 
-            return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $questionnaire);
+            return $this->showAfterSaving($questionnaire, $staleByProposalId->containsStrict(true));
         });
     }
 
@@ -67,8 +69,7 @@ class QuestionnaireEvaluationController extends Controller
 
         return DB::transaction(function () use ($request, $questionnaire, $data): RedirectResponse {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $changes = $questionnaire->activeProposals()->sharedLock()->pluck('content_changed_at', 'proposals.id');
-            $stale = $changes->filter(fn ($changedAt, $id) => $changedAt !== $request->input("contentChanges.$id"));
+            $staleByProposalId = $this->checkContentChanges($request, $questionnaire);
             $savedCount = $lockedCount = $unavailableCount = $invalidCount = 0;
             foreach ($data['answers'] as $answer) {
                 $validator = validator(['answer' => $answer], [
@@ -83,12 +84,12 @@ class QuestionnaireEvaluationController extends Controller
                 }
 
                 $proposalId = $answer['proposal_id'];
-                if (! $changes->has($proposalId)) {
+                if (! $staleByProposalId->has($proposalId)) {
                     $unavailableCount++;
 
                     continue;
                 }
-                if ($stale->has($proposalId)) {
+                if ($staleByProposalId->get($proposalId)) {
                     continue;
                 }
 
@@ -103,8 +104,8 @@ class QuestionnaireEvaluationController extends Controller
                 $savedCount++;
             }
 
-            if ($stale->isNotEmpty()) {
-                return $this->refreshQuestionnaire($questionnaire);
+            if ($staleByProposalId->containsStrict(true)) {
+                return $this->showAfterSaving($questionnaire, true);
             }
 
             $message = "Réponses enregistrées : {$savedCount}.";
@@ -121,7 +122,7 @@ class QuestionnaireEvaluationController extends Controller
                 $message .= " Réponses invalides : {$invalidCount}.";
             }
 
-            return to_route($request->routeIs('samples.*') ? 'samples.show' : 'questionnaires.show', $questionnaire)->with('status', $message);
+            return $this->showAfterSaving($questionnaire, false)->with('status', $message);
         });
     }
 
@@ -131,13 +132,13 @@ class QuestionnaireEvaluationController extends Controller
 
         return DB::transaction(function () use ($request, $questionnaire): RedirectResponse {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            $changes = $questionnaire->activeProposals()->sharedLock()->pluck('content_changed_at', 'proposals.id');
-            if ($changes->contains(fn ($changedAt, $id) => $changedAt !== $request->input("contentChanges.$id"))) {
-                return $this->refreshQuestionnaire($questionnaire);
+            $staleByProposalId = $this->checkContentChanges($request, $questionnaire);
+            if ($staleByProposalId->containsStrict(true)) {
+                return $this->showAfterSaving($questionnaire, true);
             }
-            $ids = $changes->keys();
-            $ratings = $user->proposalRatings()->whereIn('proposal_id', $ids);
-            if ($ids->isEmpty() || $ratings->count() !== $ids->count()) {
+            $activeProposalIds = $staleByProposalId->keys();
+            $ratings = $user->proposalRatings()->whereIn('proposal_id', $activeProposalIds);
+            if ($activeProposalIds->isEmpty() || $ratings->count() !== $activeProposalIds->count()) {
                 throw ValidationException::withMessages(['questionnaire' => 'Notez toutes les propositions actives avant de valider.']);
             }
             $ratings->whereNull('locked_at')->update(['locked_at' => now()]);
@@ -146,9 +147,22 @@ class QuestionnaireEvaluationController extends Controller
         });
     }
 
-    private function refreshQuestionnaire(Theme|QuestionnaireSample $questionnaire): RedirectResponse
+    /**
+     * Keep each displayed text stable until the ratings transaction commits.
+     *
+     * @return Collection<int, bool>
+     */
+    private function checkContentChanges(Request $request, Theme|QuestionnaireSample $questionnaire): Collection
     {
-        return to_route($questionnaire instanceof QuestionnaireSample ? 'samples.show' : 'questionnaires.show', $questionnaire)
-            ->with('catalogueChanged', true);
+        return $questionnaire->activeProposals()->sharedLock()
+            ->pluck('content_changed_at', 'proposals.id')
+            ->map(fn (?string $changedAt, int $proposalId): bool => $changedAt !== $request->input("contentChanges.$proposalId"));
+    }
+
+    private function showAfterSaving(Theme|QuestionnaireSample $questionnaire, bool $catalogueChanged): RedirectResponse
+    {
+        $response = to_route($questionnaire instanceof QuestionnaireSample ? 'samples.show' : 'questionnaires.show', $questionnaire);
+
+        return $catalogueChanged ? $response->with('catalogueChanged', true) : $response;
     }
 }
