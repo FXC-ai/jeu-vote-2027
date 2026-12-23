@@ -15,10 +15,13 @@ use Inertia\Response;
 
 class QuestionnaireEvaluationController extends Controller
 {
-    public function show(Request $request, Theme|QuestionnaireSample $questionnaire): Response
+    public function show(Request $request, Theme|QuestionnaireSample $questionnaire): Response|RedirectResponse
     {
         abort_unless($questionnaire->isAvailable(), 404);
         $proposals = $questionnaire->activeProposals()->orderBy('id')->get(['id', 'text', 'content_changed_at']);
+        if ($proposals->isEmpty()) {
+            return to_route($questionnaire instanceof QuestionnaireSample ? 'samples.index' : 'questionnaires.index');
+        }
         $ratings = $request->user()->proposalRatings()->whereIn('proposal_id', $proposals->modelKeys())->get()->keyBy('proposal_id');
 
         Inertia::encryptHistory();
@@ -129,6 +132,10 @@ class QuestionnaireEvaluationController extends Controller
     public function complete(Request $request, Theme|QuestionnaireSample $questionnaire): RedirectResponse
     {
         abort_unless($questionnaire->isAvailable(), 404);
+
+        if ($request->input('round') !== session('current_round', config('app.election_round'))) {
+            return $this->showAfterSaving($questionnaire, false);
+        }
 
         return DB::transaction(function () use ($request, $questionnaire): RedirectResponse {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);

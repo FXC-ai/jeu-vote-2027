@@ -6,16 +6,17 @@ use App\Models\Candidate;
 use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Support\CandidateResults;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class QuestionnaireResultsController extends Controller
 {
-    public function __invoke(Request $request, Theme|QuestionnaireSample $questionnaire): Response
+    public function __invoke(Request $request, Theme|QuestionnaireSample $questionnaire): Response|RedirectResponse
     {
         abort_unless($questionnaire->isAvailable(), 404);
-        $candidates = Candidate::query()->where('is_active', true)
+        $candidates = Candidate::query()->participating()
             ->with(['party:id,name', 'activeProposals' => fn ($query) => $query->whereIn('proposals.id', $questionnaire->activeProposals()->select('proposals.id')->getQuery())->orderBy('id')->with(['ratings' => fn ($ratings) => $ratings->where('user_id', $request->user()->id)->whereNotNull('locked_at')])])
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get();
 
@@ -32,7 +33,9 @@ class QuestionnaireResultsController extends Controller
             }
             $results[] = CandidateResults::summarize($candidate, $scores);
         }
-        abort_if($answers === [], 404);
+        if ($answers === []) {
+            return to_route($questionnaire instanceof QuestionnaireSample ? 'samples.index' : 'questionnaires.index');
+        }
         $podium = CandidateResults::podium($results);
         Inertia::encryptHistory();
 

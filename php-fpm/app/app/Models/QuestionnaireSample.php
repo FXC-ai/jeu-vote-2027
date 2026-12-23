@@ -32,6 +32,7 @@ class QuestionnaireSample extends Model
     public function activeProposals(): BelongsToMany
     {
         return $this->proposals()
+            ->wherePivot('round', session('current_round', config('app.election_round')))
             ->eligibleForEvaluation()
             ->inActiveThemes();
     }

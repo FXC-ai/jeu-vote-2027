@@ -20,11 +20,11 @@ it('saves and edits scores until validation locks every active proposal', functi
     $this->put($rate, ['score' => -3])->assertSessionHasNoErrors();
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'En cours')->where('generalThemes.0.questionnaires.0.rated', 1));
-    $this->post($validate)->assertSessionHasErrors('questionnaire');
+    $this->post($validate, ['round' => 1])->assertSessionHasErrors('questionnaire');
     $this->put($rate, ['score' => 0])->assertSessionHasNoErrors();
     $this->get(route('questionnaires.show', $theme))->assertInertia(fn ($page) => $page->where('proposals.0.score', 0));
     $this->put(route('questionnaires.rate', [$theme, $other]), ['score' => 3])->assertSessionHasNoErrors();
-    $this->post($validate)->assertRedirect(route('questionnaires.index'));
+    $this->post($validate, ['round' => 1])->assertRedirect(route('questionnaires.index'));
     $this->put($rate, ['score' => 2])->assertSessionHasErrors('score');
     $this->get(route('questionnaires.show', $theme))->assertInertia(fn ($page) => $page
         ->where('proposals.0.score', 0)->where('proposals.0.locked', true)->where('proposals.1.locked', true));
@@ -55,14 +55,14 @@ it('protects the evaluation and excludes out-of-scope proposals', function () {
     $complete = route('questionnaires.validate', $theme);
     $this->get(route('questionnaires.show', $theme))->assertRedirect(route('login'));
     $this->put($rate, ['score' => 1])->assertRedirect(route('login'));
-    $this->post($complete)->assertRedirect(route('login'));
+    $this->post($complete, ['round' => 1])->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create());
     $this->put($rate, ['score' => 1])->assertNotFound();
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'Hors périmètre'));
     $other = Proposal::factory()->create();
     $this->put(route('questionnaires.rate', [$theme, $other]), ['score' => 1])->assertNotFound();
-    $this->post($complete)->assertSessionHasErrors('questionnaire');
+    $this->post($complete, ['round' => 1])->assertSessionHasErrors('questionnaire');
     $theme->generalTheme()->update(['is_active' => false]);
     $this->get(route('questionnaires.show', $theme))->assertNotFound();
 });
@@ -73,7 +73,7 @@ it('keeps another user’s draft editable when the same proposal is locked', fun
     $otherUser = User::factory()->create();
     $this->actingAs($otherUser)->put($rate, ['score' => 1])->assertSessionHasNoErrors();
     $this->actingAs(User::factory()->create())->put($rate, ['score' => -2])->assertSessionHasNoErrors();
-    $this->post(route('questionnaires.validate', $proposal->theme_id))->assertSessionHasNoErrors();
+    $this->post(route('questionnaires.validate', $proposal->theme_id), ['round' => 1])->assertSessionHasNoErrors();
     $this->actingAs($otherUser)->put($rate, ['score' => 3])->assertSessionHasNoErrors();
     $this->get(route('questionnaires.show', $proposal->theme_id))->assertInertia(fn ($page) => $page
         ->where('proposals.0.score', 3)->where('proposals.0.locked', false));

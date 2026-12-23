@@ -16,6 +16,7 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     'launch_year' => (int) env('APP_LAUNCH_YEAR', 2026),
+    'election_round' => (int) env('ELECTION_ROUND', 1),
 
     /*
     |--------------------------------------------------------------------------

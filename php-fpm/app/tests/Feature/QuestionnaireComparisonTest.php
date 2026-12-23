@@ -144,6 +144,10 @@ it('excludes unavailable and empty questionnaires from comparisons', function (b
         Proposal::factory()->for($theme)->create();
     }
 
-    $this->actingAs(User::factory()->create())->get(route('questionnaires.comparison', [$theme, 'login' => $target->login]))
-        ->assertNotFound();
+    $response = $this->actingAs(User::factory()->create())->get(route('questionnaires.comparison', [$theme, 'login' => $target->login]));
+    if ($active) {
+        $response->assertRedirect(route('questionnaires.index'));
+    } else {
+        $response->assertNotFound();
+    }
 })->with(['empty' => true, 'disabled' => false]);

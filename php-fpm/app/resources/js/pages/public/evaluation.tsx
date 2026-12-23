@@ -53,7 +53,7 @@ export default function Evaluation({
     });
     const [saving, setSaving] = useState(false);
 
-    const { errors } = usePage().props;
+    const { errors, currentRound } = usePage().props;
     const rated = allProposals.filter(
         (proposal) => proposal.score !== null,
     ).length;
@@ -69,7 +69,7 @@ export default function Evaluation({
     function validateQuestionnaire() {
         router.post(
             validate(questionnaire.id).url,
-            { contentChanges },
+            { contentChanges, round: currentRound },
             options,
         );
     }
@@ -84,7 +84,7 @@ export default function Evaluation({
                 onStart: () => setSaving(true),
                 onSuccess: (page) => {
                     setAnswers([]);
-                    if (page.props.catalogueChanged) return;
+                    if (page.props.catalogueChanged || page.props.currentRound !== currentRound || !page.props.proposals) return;
                     const savedProposals = page.props.proposals as Proposal[];
                     const allSaved = batch.every((answer) =>
                         savedProposals.some(

@@ -39,6 +39,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'launchYear' => config('app.launch_year'),
+            'availableRound' => config('app.election_round'),
+            'currentRound' => session('current_round', config('app.election_round')),
             'auth' => [
                 'user' => $request->user(),
             ],

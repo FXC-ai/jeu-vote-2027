@@ -22,7 +22,7 @@ class AggregateResultsController extends Controller
                     ->select('id', 'proposal_id', 'score')->where('user_id', $request->user()->id)->whereNotNull('locked_at'),
             ])->orderBy('sort_order')->orderBy('id')->get();
 
-        $candidates = Candidate::query()->where('is_active', true)
+        $candidates = Candidate::query()->participating()
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get(['id', 'first_name', 'last_name']);
         $allScores = [];
         $eligibleCandidates = [];

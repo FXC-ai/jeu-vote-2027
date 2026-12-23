@@ -27,6 +27,9 @@ class QuestionnaireComparisonController extends Controller
         }
 
         abort_unless($scope instanceof GeneralTheme ? $scope->is_active : ($scope?->isAvailable() ?? true), 404);
+        if (($scope instanceof Theme || $scope instanceof QuestionnaireSample) && ! $scope->activeProposals()->exists()) {
+            return to_route($scope instanceof QuestionnaireSample ? 'samples.index' : 'questionnaires.index');
+        }
         $validated = $request->validate(['login' => $this->loginFormatRules()]);
         $login = Str::lower($validated['login']);
         $target = User::query()->where('login', $login)->first();

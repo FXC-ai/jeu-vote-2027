@@ -1,6 +1,6 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { PropsWithChildren } from 'react';
-import { about, dashboard, faq, home, login } from '@/routes';
+import { about, changeRound, dashboard, faq, home, login } from '@/routes';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
 import { index as samples } from '@/routes/samples';
@@ -13,14 +13,8 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { logout } from '@/routes';
 
 export default function PublicLayout({ children }: PropsWithChildren) {
-    const { name, launchYear, auth } = usePage().props as unknown as {
-        name: string;
-        launchYear: number;
-        auth: { user: { id: number } | null };
-    };
+    const { name, launchYear, auth, currentRound, availableRound } = usePage().props;
 
-
-    console.log(auth)
     return (
         <div className="min-h-screen bg-stone-50 text-stone-950">
             <a
@@ -29,7 +23,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             >
                 Aller au contenu principal
             </a>
-            <header className="border-b border-stone-200 bg-white">
+            <header className={currentRound === 2 ? 'border-b border-sky-200 bg-sky-50' : 'border-b border-stone-200 bg-white'}>
                 <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
 
 
@@ -100,6 +94,20 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                         </Link>
 
                     </nav>
+                    <div role="group" aria-label="Tour de l’élection" className="flex w-fit shrink-0 rounded-lg border border-stone-300 bg-white p-1 text-sm font-medium">
+                        {([1, 2] as const).map((round) => (
+                            <button
+                                key={round}
+                                type="button"
+                                aria-pressed={currentRound === round}
+                                disabled={round > availableRound}
+                                onClick={() => router.post(changeRound.url(), { round }, { preserveState: false })}
+                                className="min-h-10 rounded-md px-3 hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white disabled:text-stone-400"
+                            >
+                                {round === 1 ? 'Premier tour' : 'Second tour'}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </header>
             <main

@@ -26,7 +26,7 @@ class Proposal extends Model
     protected function eligibleForEvaluation(Builder $query): void
     {
         $query->where('proposals.is_active', true)
-            ->whereHas('candidate', fn ($query) => $query->where('is_active', true));
+            ->whereHas('candidate', fn ($query) => $query->participating());
     }
 
     /** @param Builder<Proposal> $query */

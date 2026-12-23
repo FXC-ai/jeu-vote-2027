@@ -36,12 +36,12 @@ it('validates a sample using shared ratings and reveals only its active members'
     $this->get($results)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get($results)->assertForbidden();
     $this->put(route('questionnaires.rate', [$first->theme, $first]), ['score' => -2])->assertSessionHasNoErrors();
-    $this->post(route('samples.validate', $sample))->assertSessionHasErrors('questionnaire');
+    $this->post(route('samples.validate', $sample), ['round' => 1])->assertSessionHasErrors('questionnaire');
     $this->put(route('samples.rate', [$sample, $outside]), ['score' => 1])->assertNotFound();
     $this->put(route('samples.rate_batch', $sample), ['answers' => [['proposal_id' => $second->id, 'score' => 3]]])
         ->assertRedirect(route('samples.show', $sample));
     $this->get($results)->assertForbidden();
-    $this->post(route('samples.validate', $sample))->assertRedirect(route('samples.index'));
+    $this->post(route('samples.validate', $sample), ['round' => 1])->assertRedirect(route('samples.index'));
     $this->get($results)->assertInertia(fn ($page) => $page->where('transversal', true)->has('answers', 2)
         ->where('answers', fn ($answers) => $answers->pluck('score', 'id')->sortKeys()->all() === [$first->id => -2, $second->id => 3]));
     $this->put(route('questionnaires.rate', [$second->theme, $second]), ['score' => 0])->assertSessionHasErrors('score');
@@ -62,8 +62,8 @@ it('keeps withdrawn and empty samples out of the evaluation results', function (
     $this->actingAs(User::factory()->create())->get(route('samples.index'))->assertInertia(fn ($page) => $page
         ->has('generalThemes.0.questionnaires', 1)
         ->where('generalThemes.0.questionnaires.0.status', 'Hors périmètre'));
-    $this->get(route('samples.results', $empty))->assertNotFound();
-    $this->post(route('samples.validate', $empty))->assertSessionHasErrors('questionnaire');
+    $this->get(route('samples.results', $empty))->assertRedirect(route('samples.index'));
+    $this->post(route('samples.validate', $empty), ['round' => 1])->assertSessionHasErrors('questionnaire');
     $this->get(route('samples.show', $withdrawn))->assertNotFound();
     $this->get(route('samples.results', $withdrawn))->assertNotFound();
 });

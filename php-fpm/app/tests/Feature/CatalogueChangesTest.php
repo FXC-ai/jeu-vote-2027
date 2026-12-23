@@ -132,7 +132,7 @@ it('discards stale scores but saves unaffected answers and blocks stale validati
     ]])->assertSessionHas('catalogueChanged', true);
     $this->put(route('samples.rate', [$sample, $proposal]), ['score' => 3])
         ->assertSessionHas('catalogueChanged', true);
-    $this->post(route('questionnaires.validate', $proposal->theme_id))->assertSessionHas('catalogueChanged', true);
+    $this->post(route('questionnaires.validate', $proposal->theme_id), ['round' => 1])->assertSessionHas('catalogueChanged', true);
     $this->get(route('questionnaires.show', $proposal->theme_id))->assertInertia(fn ($page) => $page
         ->where('catalogueChanged', true)->where('proposals.0.score', null)
         ->where('proposals.1.score', 0)->where('proposals.1.locked', false));
@@ -167,7 +167,7 @@ it('restores results and comparisons after revalidating the shared answer from a
         $this->put(route('samples.rate_batch', $sample), [
             'contentChanges' => $contentChanges, 'answers' => [['proposal_id' => $proposal->id, 'score' => -2]],
         ])->assertSessionMissing('catalogueChanged');
-        $this->post(route('samples.validate', $sample), ['contentChanges' => $contentChanges])
+        $this->post(route('samples.validate', $sample), ['round' => 1, 'contentChanges' => $contentChanges])
             ->assertRedirect(route('samples.index'));
     }
     $this->get(route('questionnaires.results', $proposal->theme_id))->assertOk();

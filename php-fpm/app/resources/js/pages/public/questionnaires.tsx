@@ -35,7 +35,7 @@ export default function Questionnaires({
     transversal: boolean;
 }) {
     const { show, results } = transversal ? samples : themes;
-    const { flash } = usePage<{ flash: { status: string | null } }>().props;
+    const { flash, currentRound } = usePage<{ flash: { status: string | null } }>().props;
     return (
         <>
             <Head title="Questionnaires" />
@@ -129,6 +129,11 @@ export default function Questionnaires({
                                                     </Link>
                                                 ) : (
                                                     questionnaire.name
+                                                )}
+                                                {currentRound === 2 && questionnaire.activeProposalCount === 0 && (
+                                                    <span className="mt-1 block text-sm font-normal text-stone-600">
+                                                        Aucun des candidats présents au second tour ne possède de proposition dans ce questionnaire.
+                                                    </span>
                                                 )}
                                             </span>
                                             {questionnaire.status ===

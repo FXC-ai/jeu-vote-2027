@@ -11,7 +11,7 @@ class CandidateController extends Controller
     public function index(): Response
     {
         $candidates = Candidate::query()
-            ->where('is_active', true)
+            ->participating()
             ->with([
                 'party',
                 'activeProposals' => fn ($query) => $query
