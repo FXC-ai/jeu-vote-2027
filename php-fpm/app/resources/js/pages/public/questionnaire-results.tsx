@@ -94,7 +94,7 @@ export default function QuestionnaireResults({
                             <p className="font-semibold">
                                 {answer.candidate} · {answer.party}
                             </p>
-                            <p className="my-2">{answer.text}</p>
+                            <p className="my-2 break-all">{answer.text}</p>
                             <p>Note attribuée · {answer.score}</p>
                             <a
                                 className="text-emerald-800 underline"

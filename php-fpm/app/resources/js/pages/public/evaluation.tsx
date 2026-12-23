@@ -97,7 +97,7 @@ export default function Evaluation({
                         const flash = page.props.flash as { status?: string };
                         toast.error(
                             flash.status ??
-                                'Certaines notes n’ont pas été enregistrées.',
+                            'Certaines notes n’ont pas été enregistrées.',
                         );
                     } else {
                         toast.success(
@@ -151,12 +151,12 @@ export default function Evaluation({
                     className="rounded-xl border border-stone-200 bg-white p-5"
                     disabled={saving || proposal.locked}
                 >
-                    <legend className="px-1 font-medium">
+                    <section className="mb-2 px-1 font-medium break-all">
                         {errors.questionnaire && proposal.score === null && (
                             <strong aria-label="Note manquante">! </strong>
                         )}
                         {proposal.text}
-                    </legend>
+                    </section>
                     {catalogueChanged && proposal.id === firstUnratedId && (
                         <p role="alert" className="mb-3 text-amber-900">
                             Une ou plusieurs propositions ont été modifiées
@@ -164,7 +164,7 @@ export default function Evaluation({
                             évaluer avant de valider vos réponses.
                         </p>
                     )}
-                    <div className="flex flex-wrap gap-2">
+                    <div className="mt-4 grid grid-cols-3 gap-4 md:grid-cols-4 lg:grid-cols-7">
                         {[-3, -2, -1, 0, 1, 2, 3].map((score) => (
                             <button
                                 key={score}
