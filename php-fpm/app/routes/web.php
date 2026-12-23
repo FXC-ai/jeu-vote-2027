@@ -16,7 +16,7 @@ use App\Http\Controllers\SharedProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PublicHomeController::class)->name('home');
-Route::post('/round', RoundController::class)->name('changeRound');
+Route::post('/round', RoundController::class)->name('round.update');
 Route::get('/candidates', [CandidateController::class, 'index'])->name('candidates.index');
 Route::get('/questionnaires', QuestionnaireCatalogController::class)->name('questionnaires.index');
 Route::get('/questionnaires/transversaux', [QuestionnaireCatalogController::class, 'samples'])->name('samples.index');

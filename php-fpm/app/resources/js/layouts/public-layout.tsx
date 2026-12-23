@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { PropsWithChildren } from 'react';
-import { about, changeRound, dashboard, faq, home, login } from '@/routes';
+import { about, dashboard, faq, home, login } from '@/routes';
+import { update as changeRound } from '@/routes/round';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
 import { index as samples } from '@/routes/samples';

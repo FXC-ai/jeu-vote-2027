@@ -78,6 +78,7 @@ it('previews the impact and leaves the catalogue intact when a rewrite is refuse
     $proposal = Proposal::factory()->create(['text' => 'Texte initial']);
     $sample = QuestionnaireSample::factory()->create();
     $sample->proposals()->attach($proposal);
+    $sample->proposals()->attach($proposal, ['round' => 2]);
     $rating = ProposalRating::factory()->for($proposal)->create(['locked_at' => now()]);
 
     $this->artisan('catalogue:edit', ['proposal' => $proposal->id, 'action' => 'rewrite', '--text' => 'Nouveau texte'])

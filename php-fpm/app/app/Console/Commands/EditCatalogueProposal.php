@@ -55,7 +55,7 @@ class EditCatalogueProposal extends Command
         }
 
         $ratingCount = $previewedProposal->ratings()->count();
-        $questionnaireCount = 1 + $previewedProposal->samples()->count();
+        $questionnaireCount = 1 + $previewedProposal->samples()->distinct()->count('questionnaire_samples.id');
         $this->line("Texte actuel : {$previewedProposal->text}");
         $this->line("Texte proposé : {$changes['text']}");
         $this->line("Notes à supprimer : {$ratingCount}");
@@ -69,7 +69,7 @@ class EditCatalogueProposal extends Command
             if ($currentProposal->text !== $previewedProposal->text
                 || $currentProposal->content_changed_at !== $previewedProposal->content_changed_at
                 || $currentProposal->ratings()->count() !== $ratingCount
-                || 1 + $currentProposal->samples()->count() !== $questionnaireCount) {
+                || 1 + $currentProposal->samples()->distinct()->count('questionnaire_samples.id') !== $questionnaireCount) {
                 $this->error('La proposition ou l’impact de la modification a changé. Relancez la commande.');
 
                 return self::FAILURE;

@@ -38,11 +38,18 @@ class SelectFinalists extends Command
             return self::FAILURE;
         }
 
-        DB::transaction(function () use ($finalists): void {
-            Candidate::query()->where('last_round', 2)->update(['last_round' => 1]);
-            Candidate::query()->whereKey($finalists->modelKeys())->update(['last_round' => 2]);
-        });
+        return DB::transaction(function () use ($finalists): int {
+            $activeIds = Candidate::query()->where('is_active', true)->orderBy('id')->lockForUpdate()->pluck('id');
+            if (array_diff($finalists->modelKeys(), $activeIds->all())) {
+                $this->error('La sélection a changé. Vérifiez les candidats actifs.');
 
-        return self::SUCCESS;
+                return self::FAILURE;
+            }
+
+            Candidate::query()->where('last_round', '!=', 1)->update(['last_round' => 1]);
+            Candidate::query()->whereKey($finalists->modelKeys())->update(['last_round' => 2]);
+
+            return self::SUCCESS;
+        });
     }
 }
