@@ -1,27 +1,64 @@
-import { useState } from "react";
 import { Link, router, usePage } from '@inertiajs/react';
-import { PropsWithChildren } from 'react';
-import { about, dashboard, faq, home, login } from '@/routes';
-import { update as changeRound } from '@/routes/round';
+import { ChevronDown, Menu, X } from 'lucide-react';
+import { useRef, useState, type PropsWithChildren } from 'react';
+import { Button } from '@/components/ui/button';
+import { about, dashboard, faq, home, login, logout, register } from '@/routes';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
-import { index as samples } from '@/routes/samples';
-import { index as questionnaires } from '@/routes/questionnaires';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { register } from '@/routes';
-import { show as sharedProfile } from '@/routes/shared-profile';
 import { edit } from '@/routes/profile';
-import { edit as editAppearance } from '@/routes/appearance';
-import { logout } from '@/routes';
-import NavMenu from '@/components/nav-menu';
-import { Button } from "@/components/ui/button";
+import { index as questionnaires } from '@/routes/questionnaires';
+import { update as changeRound } from '@/routes/round';
+import { index as samples } from '@/routes/samples';
+import { show as sharedProfile } from '@/routes/shared-profile';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@radix-ui/react-dropdown-menu';
 
 export default function PublicLayout({ children }: PropsWithChildren) {
     const { name, launchYear, auth, currentRound, availableRound } = usePage().props;
 
-    const [isNavOpen, setIsNavOpen] = useState(false); // initiate isNavOpen state with false
-    const [isDropProfilOpen, setDropProfilOpen] = useState(false);
-    const [isDropQuestionOpen, setDropQuestionOpen] = useState(false);
+    const menuButton = useRef<HTMLButtonElement>(null);
+    const [isNavOpen, setIsNavOpen] = useState(false);
+    const [openSection, setOpenSection] = useState<'profile' | 'questionnaires' | null>(null);
+    const [openSectionLarge, setOpenSectionLarge] = useState<'profile' | 'questionnaires' | null>(null);
+
+    function closeMenu() {
+        setIsNavOpen(false);
+        setOpenSection(null);
+    }
+
+    const menuSections = [
+        {
+            id: 'profile',
+            label: 'Profil',
+            links: auth.user
+                ? [
+                    { label: 'Tableau de bord', href: dashboard() },
+                    { label: 'Paramètres', href: edit() },
+                    { label: 'Se déconnecter', href: logout() },
+                ]
+                : [
+                    { label: 'Se connecter', href: login() },
+                    { label: 'Créer un nouveau profil', href: register() },
+                    { label: 'Voir un profil en lecture seule', href: sharedProfile() },
+                ],
+        },
+        {
+            id: 'questionnaires',
+            label: 'Questionnaires',
+            links: [
+                { label: 'Par thème', href: questionnaires() },
+                { label: 'Transversaux', href: samples() },
+            ],
+        },
+    ] as const;
+
+    const menuLinks = [
+        { label: 'Candidats', href: candidates() },
+        { label: 'FAQ', href: faq() },
+        { label: 'À propos', href: about() },
+        { label: 'Contact', href: contact() },
+    ];
+
+    const menuRow = 'flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-sky-700';
 
     return (
         <div className="min-h-screen bg-stone-50 text-stone-950">
@@ -31,98 +68,108 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             >
                 Aller au contenu principal
             </a>
-            <header className={currentRound === 2 ? 'border-b border-sky-200 bg-sky-50' : 'border-b border-stone-200 bg-white'}>
-                <div className="mx-auto flex max-w-6xl flex gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-                    <Link
-                        href={home()}
-                        className="flex text-lg font-bold tracking-tight"
-                    >
+            <header
+                className={currentRound === 2 ? 'border-b border-sky-200 bg-sky-50' : 'border-b border-stone-200 bg-white'}
+                onKeyDown={(event) => {
+                    if (isNavOpen && event.key === 'Escape') {
+                        closeMenu();
+                        menuButton.current?.focus();
+                    }
+                }}
+            >
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                    <Link href={home()} onClick={closeMenu} className="text-lg font-bold tracking-tight">
                         {name}
                     </Link>
-
                     <Button
-                        className="flex w-fit justify-right"
-                        onClick={() => setIsNavOpen((prev) => !prev)}
+                        ref={menuButton}
+                        type="button"
+                        aria-controls="mobile-navigation"
+                        aria-expanded={isNavOpen}
+                        className="md:hidden h-11 shrink-0"
+                        onClick={() => (isNavOpen ? closeMenu() : setIsNavOpen(true))}
                     >
-                        Menu
+                        {isNavOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+                        {isNavOpen ? 'Fermer' : 'Menu'}
                     </Button>
+                    <div
+                        role="group"
+                        aria-label="Tour de l’élection"
+                        className="hidden w-fit shrink-0 grid-cols-2 rounded-lg border border-stone-200 bg-stone-50 p-1 text-sm font-medium md:grid"
+                    >
+                        {([1, 2] as const).map((round) => (
+                            <button
+                                key={round}
+                                type="button"
+                                aria-pressed={currentRound === round}
+                                disabled={round > availableRound}
+                                onClick={() => router.post(changeRound.url(), { round }, { preserveState: false })}
+                                className="min-h-11 rounded-md px-1 hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white disabled:text-stone-400"
+                            >
+                                {round === 1 ? 'Premier tour' : 'Second tour'}
+                            </button>
+                        ))}
+                    </div>
                 </div>
+
+
+
                 <div>
                     <nav
+                        id="mobile-navigation"
                         aria-label="Navigation principale"
                         // className="hidden flex-wrap gap-x-5 gap-y-2 text-sm font-medium lg:flex"
-                        className={`${isNavOpen ? "" : "hidden"} border-b bg-white`}
+                        hidden={!isNavOpen}
+                        className="border-t border-stone-200 bg-white"
                     >
-                        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-                            <div id="menuPanel" className="w-full flex-col gap-2 md:flex md:w-auto md:flex-row md:items-center">
-                                <div className="relative">
-                                    <Link
-                                        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                        onClick={() => setIsNavOpen(false)}
-                                        href={home()}
-                                    >
-                                        Accueil
-                                    </Link>
-                                </div>
-                                <div className="relative">
-                                    <Button onClick={() => setDropProfilOpen((prev) => !prev)} data-dd="dd1" className="flex w-full justify-between py-1">Profil ▾</Button>
-                                    <ul id="dd1" className={` ${isDropProfilOpen ? "" : "hidden"} flex-col pl-4 md:absolute md:left-0 md:top-full md:w-44 md:border md:bg-white md:p-2 md:pl-2`}>
-                                        <li>{!auth.user && <Link href={login()} onClick={() => setIsNavOpen(false)} >Se Connecter</Link>} </li>
-                                        <li>{!auth.user && <Link href={register()} onClick={() => setIsNavOpen(false)}>Créer un nouveau profil</Link>}</li>
-                                        <li>{!auth.user && <Link href={sharedProfile()} onClick={() => setIsNavOpen(false)}>Voir un profil en lecture seule</Link>}</li>
-                                        <li>{auth.user && <Link href={dashboard()} onClick={() => setIsNavOpen(false)}>Tableau de bord</Link>}</li>
-                                        <li>{auth.user && <Link href={edit()} onClick={() => setIsNavOpen(false)}>Paramètres</Link>}</li>
-                                        <li>{auth.user && <Link href={logout()} onClick={() => setIsNavOpen(false)}>Se déconnecter</Link>}</li>
-                                    </ul>
-                                </div>
-                                <div className="relative">
-                                    <Button onClick={() => setDropQuestionOpen((prev) => !prev)} data-dd="dd1" className="flex w-full justify-between py-1">Questionnaires ▾</Button>
-                                    <ul id="dd1" className={`${isDropQuestionOpen ? "" : "hidden"} flex-col pl-4 md:absolute md:left-0 md:top-full md:w-44 md:border md:bg-white md:p-2 md:pl-2`}>
-                                        <li><Link href={questionnaires()} onClick={() => setIsNavOpen(false)}>Par thème</Link></li>
-                                        <li><Link href={samples()} onClick={() => setIsNavOpen(false)}>Transversaux</Link></li>
-                                    </ul>
-                                </div>
-                                <div className="relative">
-
-                                    <Link
-                                        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                        onClick={() => setIsNavOpen(false)}
-                                        href={candidates()}
-                                    >
-                                        Candidats
-                                    </Link>
-                                </div>
-                                <div className="relative">
-
-                                    <Link
-                                        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                        onClick={() => setIsNavOpen(false)}
-                                        href={faq()}
-                                    >
-                                        FAQ
-                                    </Link>
-                                </div>
-                                <Link
-                                    className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                    onClick={() => setIsNavOpen(false)}
-                                    href={about()}
-                                >
-                                    À propos
+                        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+                            <div className="flex flex-col">
+                                <Link className={menuRow} onClick={closeMenu} href={home()}>
+                                    Accueil
                                 </Link>
-                                <div className="relative">
-
-                                    <Link
-                                        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                        onClick={() => setIsNavOpen(false)}
-                                        href={contact()}
-                                    >
-                                        Contact
+                                {menuSections.map((section) => (
+                                    <div key={section.id}>
+                                        <button
+                                            type="button"
+                                            className={`${menuRow} group aria-expanded:bg-stone-100`}
+                                            aria-expanded={openSection === section.id}
+                                            aria-controls={`mobile-${section.id}`}
+                                            onClick={() => setOpenSection(openSection === section.id ? null : section.id)}
+                                        >
+                                            {section.label}
+                                            <ChevronDown
+                                                aria-hidden="true"
+                                                className="size-5 text-stone-600 group-aria-expanded:rotate-180 motion-safe:transition-transform"
+                                            />
+                                        </button>
+                                        <ul
+                                            id={`mobile-${section.id}`}
+                                            hidden={openSection !== section.id}
+                                            className="my-1 ml-3 border-l-2 border-stone-200 pl-2"
+                                        >
+                                            {section.links.map((link) => (
+                                                <li key={link.label}>
+                                                    <Link
+                                                        className="flex min-h-11 w-full items-center rounded-md px-3 py-2 text-left text-sm text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-sky-700"
+                                                        href={link.href}
+                                                        onClick={closeMenu}
+                                                    >
+                                                        {link.label}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                                {menuLinks.map((link) => (
+                                    <Link key={link.label} className={menuRow} onClick={closeMenu} href={link.href}>
+                                        {link.label}
                                     </Link>
-                                </div>
+                                ))}
                                 <div
                                     role="group"
                                     aria-label="Tour de l’élection"
-                                    className="relative flex w-fit shrink-0 rounded-lg border border-stone-300 bg-white p-1 text-sm font-medium"
+                                    className="mt-3 grid grid-cols-2 rounded-lg border border-stone-200 bg-stone-50 p-1 text-sm font-medium"
                                 >
                                     {([1, 2] as const).map((round) => (
                                         <button
@@ -131,61 +178,96 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                                             aria-pressed={currentRound === round}
                                             disabled={round > availableRound}
                                             onClick={() => router.post(changeRound.url(), { round }, { preserveState: false })}
-                                            className="min-h-10 rounded-md px-3 hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white disabled:text-stone-400"
+                                            className="min-h-11 rounded-md px-1 hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white disabled:text-stone-400"
                                         >
                                             {round === 1 ? 'Premier tour' : 'Second tour'}
                                         </button>
                                     ))}
                                 </div>
                             </div>
-                            {/*                             <DropdownMenu>
-                                <DropdownMenuTrigger>Profil</DropdownMenuTrigger>
-                                <DropdownMenuContent align="start">
-                                    {!auth.user && <DropdownMenuItem><Link href={login()}>Se Connecter</Link></DropdownMenuItem>}
-                                    {!auth.user && <DropdownMenuItem><Link href={register()}>Créer un nouveau profil</Link></DropdownMenuItem>}
-                                    {!auth.user && <DropdownMenuItem><Link href={sharedProfile()}>Voir un profil en lecture seule</Link></DropdownMenuItem>}
-                                    {auth.user && <DropdownMenuItem><Link href={dashboard()}>Tableau de bord</Link></DropdownMenuItem>}
-                                    {auth.user && <DropdownMenuItem><Link href={edit()}>Paramètres</Link></DropdownMenuItem>}
-                                    {auth.user && <DropdownMenuItem><Link href={logout()}>Se déconnecter</Link></DropdownMenuItem>}
-                                </DropdownMenuContent>
-                            </DropdownMenu> */}
 
-                            {/*                             <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                >
-                                    Questionnaires</DropdownMenuTrigger>
-                                <DropdownMenuContent align="start">
-                                    <DropdownMenuItem><Link href={questionnaires()}>Par Thème</Link></DropdownMenuItem>
-                                    <DropdownMenuItem><Link href={samples()}>Transversaux</Link></DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu> */}
-
-                            {/*                             <Link
-                                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                href={candidates()}
-                            >
-                                Candidats
-                            </Link>
-                            <Link
-                                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                href={faq()}
-                            >
-                                FAQ
-                            </Link>
-                            <Link
-                                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                href={about()}
-                            >
-                                À propos
-                            </Link>
-                            <Link
-                                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-                                href={contact()}
-                            >
-                                Contact
-                            </Link> */}
                         </div>
+
+                    </nav>
+
+
+
+
+                    <nav className="hidden items-center justify-center gap-2 text-lg font-medium md:flex">
+                        <Link
+                            className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            href={home()}
+                        >
+                            Candidats
+                        </Link>
+                        <DropdownMenu
+
+                            open={openSectionLarge === 'profile'}
+                            onOpenChange={(isOpen) =>
+                                setOpenSectionLarge(isOpen ? 'profile' : null)
+                            }
+                        >
+                            <DropdownMenuTrigger
+                                className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 data-[state=open]:bg-stone-100 data-[state=open]:text-stone-950"
+                            >
+                                Profil
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className={`${openSectionLarge != "profile" ? "hidden" : ""} z-50 min-w-56 rounded-xl border border-stone-200 bg-white p-1.5 text-stone-800 shadow-lg`} align="start">
+                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100">
+                                    <Link
+                                        className="block w-full rounded-md focus-visible:outline-2 focus-visible:outline-sky-700"
+                                        href={login()}>
+                                        Se Connecter
+                                    </Link>
+                                </DropdownMenuItem>}
+
+                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={register()}>Créer un nouveau profil</Link></DropdownMenuItem>}
+                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={sharedProfile()}>Voir un profil en lecture seule</Link></DropdownMenuItem>}
+                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={dashboard()}>Tableau de bord</Link></DropdownMenuItem>}
+                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={edit()}>Paramètres</Link></DropdownMenuItem>}
+                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={logout()}>Se déconnecter</Link></DropdownMenuItem>}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <DropdownMenu
+
+                            open={openSectionLarge === 'questionnaires'}
+                            onOpenChange={(isOpen) =>
+                                setOpenSectionLarge(isOpen ? 'questionnaires' : null)
+                            }
+                        >
+                            <DropdownMenuTrigger
+                                className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            >
+                                Questionnaires</DropdownMenuTrigger>
+                            <DropdownMenuContent className="z-50 min-w-48 rounded-xl border border-stone-200 bg-white p-1.5 text-stone-800 shadow-lg" align="start">
+                                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={questionnaires()}>Par Thème</Link></DropdownMenuItem>
+                                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={samples()}>Transversaux</Link></DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Link
+                            className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            href={candidates()}
+                        >
+                            Candidats
+                        </Link>
+                        <Link
+                            className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            href={faq()}
+                        >
+                            FAQ
+                        </Link>
+                        <Link
+                            className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            href={about()}
+                        >
+                            À propos
+                        </Link>
+                        <Link
+                            className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            href={contact()}
+                        >
+                            Contact
+                        </Link>
 
                     </nav>
 
