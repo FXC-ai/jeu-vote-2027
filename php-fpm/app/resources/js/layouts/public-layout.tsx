@@ -198,7 +198,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                             className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
                             href={home()}
                         >
-                            Candidats
+                            Accueil
                         </Link>
                         <DropdownMenu
 
