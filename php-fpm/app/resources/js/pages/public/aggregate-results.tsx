@@ -33,44 +33,85 @@ export default function AggregateResults({
     return (
         <>
             <Head title={title} />
-            <Link
+            {themeName ? <Link
                 className="text-emerald-800 underline"
-                href={themeName ? index() : dashboard()}
+                href={index()}
             >
-                {themeName ? 'Questionnaires par thème' : 'Mon profil'}
-            </Link>
+                'Questionnaires par thème'
+            </Link> : ""}
             <h1 className="mt-4 text-3xl font-bold">{title}</h1>
             <ComparisonForm
                 options={[aggregateOption(generalThemeId, themeName)]}
             />
             {coverage && (
-                <section className="mt-6 rounded-xl bg-emerald-50 p-5">
-                    <h2 className="text-xl font-bold">
+                <section className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
+                    <h2 className="text-xl font-bold text-stone-950">
                         Fiabilité des résultats globaux
                     </h2>
                     {coverage.ratio !== null ? (
-                        <p>
-                            Les notes verrouillées couvrent{' '}
-                            {new Intl.NumberFormat('fr-FR', {
-                                style: 'percent',
-                                maximumFractionDigits: 1,
-                            }).format(coverage.ratio)}{' '}
-                            des propositions actives ({coverage.locked} sur{' '}
-                            {coverage.total}).
-                            <br />
-                            Candidats représentés ·{' '}
-                            {coverage.candidates.represented} sur{' '}
-                            {coverage.candidates.total}
-                            <br />
-                            Grands thèmes représentés ·{' '}
-                            {coverage.generalThemes.represented} sur{' '}
-                            {coverage.generalThemes.total}
-                        </p>
+                        <div className="mt-5 space-y-5">
+                            <div>
+                                <div className="mb-2 flex items-baseline justify-between gap-4 text-sm">
+                                    <span className="font-medium text-stone-800">
+                                        Propositions notées
+                                    </span>
+                                    <span className="shrink-0 tabular-nums text-stone-600">
+                                        {coverage.locked} sur {coverage.total} ·{' '}
+                                        {new Intl.NumberFormat('fr-FR', {
+                                            style: 'percent',
+                                            maximumFractionDigits: 1,
+                                        }).format(coverage.ratio)}
+                                    </span>
+                                </div>
+                                <progress
+                                    className="block h-2 w-full accent-emerald-800"
+                                    aria-label="Propositions notées"
+                                    value={coverage.locked}
+                                    max={Math.max(coverage.total, 1)}
+                                />
+                            </div>
+
+                            <div>
+                                <div className="mb-2 flex items-baseline justify-between gap-4 text-sm">
+                                    <span className="font-medium text-stone-800">
+                                        Candidats représentés
+                                    </span>
+                                    <span className="shrink-0 tabular-nums text-stone-600">
+                                        {coverage.candidates.represented} sur {coverage.candidates.total}
+                                    </span>
+                                </div>
+                                <progress
+                                    className="block h-2 w-full accent-emerald-800"
+                                    aria-label="Candidats représentés"
+                                    value={coverage.candidates.represented}
+                                    max={Math.max(coverage.candidates.total, 1)}
+                                />
+                            </div>
+
+                            <div>
+                                <div className="mb-2 flex items-baseline justify-between gap-4 text-sm">
+                                    <span className="font-medium text-stone-800">
+                                        Grands thèmes représentés
+                                    </span>
+                                    <span className="shrink-0 tabular-nums text-stone-600">
+                                        {coverage.generalThemes.represented} sur {coverage.generalThemes.total}
+                                    </span>
+                                </div>
+                                <progress
+                                    className="block h-2 w-full accent-emerald-800"
+                                    aria-label="Grands thèmes représentés"
+                                    value={coverage.generalThemes.represented}
+                                    max={Math.max(coverage.generalThemes.total, 1)}
+                                />
+                            </div>
+                        </div>
                     ) : (
-                        <p>Aucune proposition active.</p>
+                        <p className="mt-2 text-sm text-stone-600">
+                            Aucune proposition active.
+                        </p>
                     )}
                     {coverage.total > 0 && coverage.locked === 0 && (
-                        <p>
+                        <p className="mt-4 text-sm text-stone-600">
                             Les premières affinités apparaîtront après la
                             validation d’un questionnaire.
                         </p>

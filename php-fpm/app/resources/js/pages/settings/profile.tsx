@@ -27,121 +27,130 @@ export default function Profile({ readToken, passwordRules }: { readToken: strin
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title="Paramètres de profil" />
 
-            <h1 className="sr-only">Profile settings</h1>
+            <div className="max-w-3xl space-y-6">
+                <header className="pb-2">
+                    <p className="text-sm font-semibold tracking-wider text-emerald-800 uppercase">
+                        Modifiez vos informations
+                    </p>
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-stone-950 sm:text-4xl">
+                        Paramètres du profil
+                    </h1>
+                </header>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Modifiez le login public de votre profil."
-                />
-
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
-                    className="space-y-6"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="login">Login</Label>
-                                <Input
-                                    id="login"
-                                    name="login"
-                                    autoComplete="username"
-                                    defaultValue={auth.user.login ?? ''}
-                                    required
-                                    maxLength={64}
-                                />
-                                <InputError message={errors.login} />
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    Save
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
-
-            <section className="space-y-4">
-                <Heading variant="small" title="Jeton de sécurité" />
-                <p className="text-sm text-muted-foreground">
-                    Fonctionnalité en cours de modification... ne pas utiliser pour le moment.
-                </p>
-                {readToken && (
-                    <div className="grid gap-2">
-                        <Label htmlFor="read-token">Jeton à conserver</Label>
-                        <Input
-                            id="read-token"
-                            value={readToken}
-                            readOnly
-                            autoComplete="off"
+                <section className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                    <div className="space-y-6">
+                        <Heading
+                            variant="small"
+                            title="Login"
+                            description="Modifiez le login public de votre profil."
                         />
+
+                        <Form
+                            {...ProfileController.update.form()}
+                            options={{
+                                preserveScroll: true,
+                            }}
+                            className="space-y-6"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="login">Login</Label>
+                                        <Input
+                                            id="login"
+                                            name="login"
+                                            autoComplete="username"
+                                            defaultValue={auth.user.login ?? ''}
+                                            required
+                                            maxLength={64}
+                                        />
+                                        <InputError message={errors.login} />
+                                    </div>
+
+                                    <div className="flex items-center gap-4">
+                                        <Button
+                                            disabled={processing}
+                                            data-test="update-profile-button"
+                                        >
+                                            Save
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
                     </div>
-                )}
-                {auth.user.login && (
+                </section>
+
+                <section className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                    <Heading variant="small" title="Jeton de sécurité" />
+                    <p className="text-sm leading-6 text-stone-600">
+                        Fonctionnalité en cours de modification... ne pas utiliser pour le moment.
+                    </p>
+                    {readToken && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="read-token">Jeton à conserver</Label>
+                            <Input
+                                id="read-token"
+                                value={readToken}
+                                readOnly
+                                autoComplete="off"
+                            />
+                        </div>
+                    )}
+                    {auth.user.login && (
+                        <Form
+                            {...(readToken
+                                ? revokeToken.form()
+                                : generateToken.form())}
+                        >
+                            {({ processing }) => (
+                                <Button variant="outline" disabled={processing}>
+                                    {readToken
+                                        ? 'Révoquer le jeton'
+                                        : 'Générer un jeton'}
+                                </Button>
+                            )}
+                        </Form>
+                    )}
+                </section>
+
+                <section className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                    <Heading variant="small" title="Comparaisons" />
                     <Form
-                        {...(readToken
-                            ? revokeToken.form()
-                            : generateToken.form())}
+                        {...updateComparison.form()}
+                        transform={({ allow }) => ({
+                            allows_comparison: allow === 'on' ? 1 : 0,
+                        })}
+                        className="mt-4 space-y-4"
                     >
-                        {({ processing }) => (
-                            <Button variant="outline" disabled={processing}>
-                                {readToken
-                                    ? 'Révoquer le jeton'
-                                    : 'Générer un jeton'}
-                            </Button>
+                        {({ processing, errors }) => (
+                            <>
+                                <Label className="flex items-start gap-3 text-sm leading-6 text-stone-700">
+                                    <input
+                                        type="checkbox"
+                                        name="allow"
+                                        className="mt-1 size-4 shrink-0 accent-emerald-800"
+                                        defaultChecked={auth.user.allows_comparison}
+                                    />
+                                    Autoriser les comparaisons avec les personnes
+                                    qui connaissent mon login
+                                </Label>
+                                <InputError message={errors.allows_comparison} />
+                                <Button disabled={processing}>
+                                    Enregistrer cette préférence
+                                </Button>
+                            </>
                         )}
                     </Form>
-                )}
-            </section>
+                </section>
 
-            <Form
-                {...updateComparison.form()}
-                transform={({ allow }) => ({
-                    allows_comparison: allow === 'on' ? 1 : 0,
-                })}
-                className="space-y-4"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <Label>
-                            <input
-                                type="checkbox"
-                                name="allow"
-                                defaultChecked={auth.user.allows_comparison}
-                            />
-                            Autoriser les comparaisons avec les personnes qui
-                            connaissent mon login
-                        </Label>
-                        <InputError message={errors.allows_comparison} />
-                        <Button disabled={processing}>
-                            Enregistrer cette préférence
-                        </Button>
-                    </>
-                )}
-            </Form>
-            <Security passwordRules={passwordRules} />
-            <DeleteUser />
+                <section className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+                    <Security passwordRules={passwordRules} />
+                </section>
+                <DeleteUser />
+            </div>
         </>
     );
 }
-
-Profile.layout = {
-    breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
-    ],
-};

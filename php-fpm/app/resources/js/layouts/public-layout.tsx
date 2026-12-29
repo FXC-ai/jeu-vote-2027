@@ -92,24 +92,6 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                         {isNavOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
                         {isNavOpen ? 'Fermer' : 'Menu'}
                     </Button>
-                    <div
-                        role="group"
-                        aria-label="Tour de l’élection"
-                        className="hidden w-fit shrink-0 grid-cols-2 rounded-lg border border-stone-200 bg-stone-50 p-1 text-sm font-medium md:grid"
-                    >
-                        {([1, 2] as const).map((round) => (
-                            <button
-                                key={round}
-                                type="button"
-                                aria-pressed={currentRound === round}
-                                disabled={round > availableRound}
-                                onClick={() => router.post(changeRound.url(), { round }, { preserveState: false })}
-                                className="min-h-11 rounded-md px-1 hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white disabled:text-stone-400"
-                            >
-                                {round === 1 ? 'Premier tour' : 'Second tour'}
-                            </button>
-                        ))}
-                    </div>
                 </div>
 
 
@@ -193,7 +175,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
 
 
 
-                    <nav className="hidden items-center justify-center gap-2 text-lg font-medium md:flex">
+                    <nav className="mx-auto hidden max-w-6xl items-center justify-center gap-1 border-t border-stone-100 px-4 text-sm font-medium sm:px-6 md:flex">
                         <Link
                             className="rounded-lg px-3 py-3 text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
                             href={home()}
@@ -213,19 +195,61 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                                 Profil
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className={`${openSectionLarge != "profile" ? "hidden" : ""} z-50 min-w-56 rounded-xl border border-stone-200 bg-white p-1.5 text-stone-800 shadow-lg`} align="start">
-                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100">
-                                    <Link
-                                        className="block w-full rounded-md focus-visible:outline-2 focus-visible:outline-sky-700"
-                                        onClick={() => setOpenSectionLarge(null)}
-                                        href={login()}>
-                                        Se Connecter
-                                    </Link>
-                                </DropdownMenuItem>}
-
-                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={register()}>Créer un nouveau profil</Link></DropdownMenuItem>}
-                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={globalResults()}>Tableau de bord</Link></DropdownMenuItem>}
-                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={edit()}>Paramètres</Link></DropdownMenuItem>}
-                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={logout()}>Se déconnecter</Link></DropdownMenuItem>}
+                                {!auth.user && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                            onClick={() => setOpenSectionLarge(null)}
+                                            href={login()}
+                                        >
+                                            Se connecter
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {!auth.user && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                            onClick={() => setOpenSectionLarge(null)}
+                                            href={register()}
+                                        >
+                                            Créer un nouveau profil
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {auth.user && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                            onClick={() => setOpenSectionLarge(null)}
+                                            href={globalResults()}
+                                        >
+                                            Tableau de bord
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {auth.user && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                            onClick={() => setOpenSectionLarge(null)}
+                                            href={edit()}
+                                        >
+                                            Paramètres
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {auth.user && (
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                            onClick={() => setOpenSectionLarge(null)}
+                                            href={logout()}
+                                        >
+                                            Se déconnecter
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <DropdownMenu
@@ -240,8 +264,24 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                             >
                                 Questionnaires</DropdownMenuTrigger>
                             <DropdownMenuContent className="z-50 min-w-48 rounded-xl border border-stone-200 bg-white p-1.5 text-stone-800 shadow-lg" align="start">
-                                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={questionnaires()}>Par Thème</Link></DropdownMenuItem>
-                                <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={samples()}>Transversaux</Link></DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <Link
+                                        className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                        onClick={() => setOpenSectionLarge(null)}
+                                        href={questionnaires()}
+                                    >
+                                        Par thème
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <Link
+                                        className="block rounded-lg px-3 py-3 text-base focus:bg-stone-100"
+                                        onClick={() => setOpenSectionLarge(null)}
+                                        href={samples()}
+                                    >
+                                        Transversaux
+                                    </Link>
+                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <Link
@@ -268,6 +308,45 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                         >
                             Contact
                         </Link>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                                aria-label={`Tour de l’élection : ${currentRound === 1 ? 'premier tour' : 'second tour'}`}
+                            >
+                                {currentRound === 1 ? 'Premier tour' : 'Second tour'}
+                                <ChevronDown aria-hidden="true" className="size-4 text-stone-500" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                className="z-50 min-w-44 rounded-lg border border-stone-200 bg-white p-1 text-stone-800 shadow-lg"
+                                align="end"
+                            >
+                                {([1, 2] as const).map((round) => (
+                                    <DropdownMenuItem
+                                        key={round}
+                                        disabled={round > availableRound}
+                                        className="flex cursor-pointer items-center justify-between gap-4 rounded-md px-3 py-2.5 text-sm focus:bg-stone-100 data-[disabled]:cursor-not-allowed data-[disabled]:text-stone-400"
+                                        onSelect={() => {
+                                            if (round !== currentRound) {
+                                                router.post(
+                                                    changeRound.url(),
+                                                    { round },
+                                                    { preserveState: false },
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        <span>
+                                            {round === 1 ? 'Premier tour' : 'Second tour'}
+                                        </span>
+                                        {currentRound === round && (
+                                            <span className="text-xs text-stone-500">
+                                                Actuel
+                                            </span>
+                                        )}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
 
                     </nav>
 
