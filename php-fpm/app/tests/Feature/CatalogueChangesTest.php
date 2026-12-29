@@ -8,20 +8,17 @@ use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 it('restores candidate ratings without reactivating individually withdrawn proposals', function () {
-    $token = str_repeat('a', 64);
-    $owner = User::factory()->create(['profile_read_token' => $token]);
+    $owner = User::factory()->create();
     $proposal = Proposal::factory()->create();
     $withdrawn = Proposal::factory()->for($proposal->candidate)->for($proposal->theme)->create();
     foreach ([$proposal, $withdrawn] as $ratedProposal) {
         ProposalRating::factory()->for($owner)->for($ratedProposal)->create(['score' => 2, 'locked_at' => now()]);
     }
-    $this->post(route('shared-profile.store'), ['login' => $owner->login, 'token' => $token]);
     $this->actingAs($owner);
 
     $this->artisan("catalogue:status proposal {$withdrawn->id} inactive")->assertSuccessful();
     $this->artisan("catalogue:status candidate {$proposal->candidate_id} inactive")->assertSuccessful();
     $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->has('ratings', 0));
-    $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page->has('profile.ratings', 0));
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'Hors périmètre'));
 

@@ -74,14 +74,13 @@ export default function Profile({ readToken, passwordRules }: { readToken: strin
             </div>
 
             <section className="space-y-4">
-                <Heading variant="small" title="Accès en lecture seule" />
+                <Heading variant="small" title="Jeton de sécurité" />
                 <p className="text-sm text-muted-foreground">
-                    Toute personne disposant de votre login et de ce jeton peut
-                    consulter votre profil partagé.
+                    Fonctionnalité en cours de modification... ne pas utiliser pour le moment.
                 </p>
                 {readToken && (
                     <div className="grid gap-2">
-                        <Label htmlFor="read-token">Jeton à partager</Label>
+                        <Label htmlFor="read-token">Jeton à conserver</Label>
                         <Input
                             id="read-token"
                             value={readToken}

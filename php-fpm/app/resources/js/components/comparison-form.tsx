@@ -40,11 +40,9 @@ function comparisonForm(option: ComparisonOption) {
 
 export default function ComparisonForm({
     options,
-    shared = false,
     login = '',
 }: {
     options: ComparisonOption[];
-    shared?: boolean;
     login?: string;
 }) {
     const [index, setIndex] = useState(0);
@@ -61,7 +59,6 @@ export default function ComparisonForm({
                     <h2 className="text-xl font-bold">
                         Comparer avec un autre profil
                     </h2>
-                    {shared && <input type="hidden" name="shared" value="1" />}
                     {options.length > 1 && (
                         <>
                             <Label htmlFor="comparison-scope">
@@ -78,7 +75,7 @@ export default function ComparisonForm({
                                 {options.map((option, i) => (
                                     <option value={i} key={i}>
                                         {'transversal' in option &&
-                                        option.transversal
+                                            option.transversal
                                             ? 'Transversal · '
                                             : ''}
                                         {option.name}

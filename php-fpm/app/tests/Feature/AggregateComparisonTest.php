@@ -89,31 +89,6 @@ it('ranks candidates separately for both profiles across the selected grand them
         ->missing('comparison.answers'));
 });
 
-it('offers only validated grand themes to a guest and rechecks both permissions', function (bool $global) {
-    $token = str_repeat('b', 64);
-    $owner = User::factory()->create(['profile_read_token' => $token]);
-    $target = User::factory()->create(['allows_comparison' => true]);
-    $proposal = Proposal::factory()->create();
-    $generalTheme = $proposal->theme->generalTheme;
-    Proposal::factory()->create();
-    foreach ([$owner, $target] as $profile) {
-        ProposalRating::factory()->for($profile)->for($proposal)->create(['locked_at' => now()]);
-    }
-    $parameters = ['shared' => 1, 'login' => $target->login];
-    $url = $global ? route('comparisons.global', $parameters) : route('comparisons.theme', [$generalTheme, ...$parameters]);
-
-    $this->post(route('shared-profile.store'), ['login' => $owner->login, 'token' => $token]);
-    $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page
-        ->has('profile.generalThemes', 1)->where('profile.generalThemes.0.id', $generalTheme->id));
-    $this->get($url)->assertInertia(fn ($page) => $page->where('origin', $owner->login)
-        ->hasFlash('comparisonChecked', true)->where('comparison.total', 1));
-    $target->update(['allows_comparison' => false]);
-    $this->get($url)->assertInertia(fn ($page) => $page->where('comparison', null)
-        ->where('message', 'Ce profil n’autorise pas les comparaisons'));
-    $owner->forceFill(['profile_read_token' => null])->save();
-    $this->get($url)->assertRedirect(route('shared-profile.show'));
-})->with(['global' => true, 'grand theme' => false]);
-
 it('excludes unavailable grand themes from comparisons', function (bool $active) {
     $generalTheme = GeneralTheme::factory()->create(['is_active' => $active]);
     $target = User::factory()->create(['allows_comparison' => true]);

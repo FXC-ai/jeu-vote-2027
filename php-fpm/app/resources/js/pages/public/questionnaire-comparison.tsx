@@ -13,7 +13,6 @@ import {
     theme as themeResults,
 } from '@/routes/results';
 import { results as sampleResults } from '@/routes/samples';
-import { show } from '@/routes/shared-profile';
 
 type Answer = {
     id: number;
@@ -42,7 +41,6 @@ type Props = {
     message: string | null;
     questionnaire: Questionnaire | null;
     generalTheme: Questionnaire | null;
-    shared: boolean;
     transversal: boolean;
 };
 const percent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -156,8 +154,8 @@ function Results({
                             const answer =
                                 typeof highlight === 'number'
                                     ? comparison.answers?.find(
-                                          (answer) => answer.id === highlight,
-                                      )
+                                        (answer) => answer.id === highlight,
+                                    )
                                     : highlight;
                             if (!answer) return null;
                             return (
@@ -255,7 +253,6 @@ export default function QuestionnaireComparison({
     message,
     questionnaire,
     generalTheme,
-    shared,
     transversal,
 }: Props) {
     // Inertia omits flash data when restoring a page from history.
@@ -283,9 +280,9 @@ export default function QuestionnaireComparison({
             <Head title={title} />
             <Link
                 className="text-emerald-800 underline"
-                href={shared ? show() : back}
+                href={back}
             >
-                {shared ? 'Profil partagé' : 'Mes résultats'}
+                Mes résultats
             </Link>
             <h1 className="my-4 text-3xl font-bold">{title}</h1>
             <p className="font-semibold text-blue-700">A · {origin}</p>
@@ -300,7 +297,7 @@ export default function QuestionnaireComparison({
             {comparison && (
                 <Results comparison={comparison} profiles={[origin, login]} />
             )}
-            <ComparisonForm shared={shared} login={login} options={[option]} />
+            <ComparisonForm login={login} options={[option]} />
         </div>
     );
 }

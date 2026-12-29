@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
-import { show as sharedProfile } from '@/routes/shared-profile';
 
 type Props = {
     status?: string;
@@ -82,12 +81,6 @@ export default function Login({ status }: Props) {
                                 Sign up
                             </TextLink>
                         </div>
-                        <TextLink
-                            href={sharedProfile()}
-                            className="text-center text-sm"
-                        >
-                            Ouvrir un profil avec un jeton
-                        </TextLink>
                     </>
                 )}
             </Form>

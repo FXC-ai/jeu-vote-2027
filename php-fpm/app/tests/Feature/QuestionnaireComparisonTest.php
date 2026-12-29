@@ -82,29 +82,6 @@ it('limits each distance extreme to three ties without filling from other distan
             ->where('comparison.disagreements', [$ids[5]]));
 });
 
-it('compares a shared sample as a guest only while the token is valid', function () {
-    $token = str_repeat('a', 64);
-    $owner = User::factory()->create(['profile_read_token' => $token]);
-    $target = User::factory()->create(['allows_comparison' => true]);
-    $sample = QuestionnaireSample::factory()->create();
-    $proposal = Proposal::factory()->create();
-    $sample->proposals()->attach($proposal);
-    $unfinished = QuestionnaireSample::factory()->create();
-    $unfinished->proposals()->attach([$proposal->id, Proposal::factory()->create()->id]);
-    foreach ([$owner, $target] as $user) {
-        ProposalRating::factory()->for($user)->for($proposal)->create(['locked_at' => now()]);
-    }
-    $url = route('samples.comparison', [$sample, 'shared' => 1, 'login' => $target->login]);
-
-    $this->post(route('shared-profile.store'), ['login' => $owner->login, 'token' => $token]);
-    $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page
-        ->has('profile.samples', 1)->where('profile.samples.0.id', $sample->id)->where('profile.themes.0.id', $proposal->theme_id));
-    $this->get($url)->assertInertia(fn ($page) => $page->where('origin', $owner->login)
-        ->where('transversal', true)->has('comparison.answers', 1));
-    $owner->forceFill(['profile_read_token' => null])->save();
-    $this->actingAs($target)->get($url)->assertRedirect(route('shared-profile.show'));
-});
-
 it('keeps the three displayed rates at a combined 100 percent for thirds', function () {
     $owner = User::factory()->create();
     $target = User::factory()->create(['allows_comparison' => true]);

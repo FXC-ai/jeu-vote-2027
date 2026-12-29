@@ -8,7 +8,6 @@ use App\Models\QuestionnaireSample;
 use App\Models\Theme;
 use App\Models\User;
 use App\Support\QuestionnaireComparison;
-use App\Support\SharedProfileAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -18,12 +17,11 @@ class QuestionnaireComparisonController extends Controller
 {
     use ProfileValidationRules;
 
-    public function __invoke(Request $request, SharedProfileAccess $access, QuestionnaireComparison $comparison, Theme|QuestionnaireSample|GeneralTheme|null $scope = null): Response
+    public function __invoke(Request $request, QuestionnaireComparison $comparison, Theme|QuestionnaireSample|GeneralTheme|null $scope = null): Response
     {
-        $shared = $request->boolean('shared');
-        $origin = $shared ? $access->resolve($request) : $request->user();
+        $origin = $request->user();
         if ($origin === null) {
-            return to_route($shared ? 'shared-profile.show' : 'login');
+            return to_route('login');
         }
 
         abort_unless($scope instanceof GeneralTheme ? $scope->is_active : ($scope?->isAvailable() ?? true), 404);
@@ -56,7 +54,6 @@ class QuestionnaireComparisonController extends Controller
             'generalTheme' => $scope instanceof GeneralTheme ? $scope->only('id', 'name') : null,
             'questionnaire' => $scope instanceof GeneralTheme ? null : $scope?->only('id', 'name'),
             'transversal' => $scope instanceof QuestionnaireSample,
-            'shared' => $shared,
             'origin' => $origin->login ?? 'Mon profil',
             'login' => $login,
             'message' => $message,

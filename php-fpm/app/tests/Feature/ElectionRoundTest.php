@@ -58,8 +58,7 @@ it('limits scores, comparisons and shared ratings to active participants without
     $otherFinalist = Candidate::factory()->create(['last_round' => 2, 'last_name' => 'Bernard']);
     $finalistProposal = Proposal::factory()->for($finalist)->create();
     $eliminatedProposal = Proposal::factory()->for($finalistProposal->theme)->create();
-    $token = str_repeat('a', 64);
-    $owner = User::factory()->create(['profile_read_token' => $token]);
+    $owner = User::factory()->create();
     $target = User::factory()->create(['allows_comparison' => true]);
     foreach ([$owner, $target] as $profile) {
         ProposalRating::factory()->for($profile)->for($finalistProposal)->create(['score' => 3, 'locked_at' => now()]);
@@ -67,10 +66,7 @@ it('limits scores, comparisons and shared ratings to active participants without
     }
 
     config(['app.election_round' => 2]);
-    $this->post(route('shared-profile.store'), ['login' => $owner->login, 'token' => $token]);
-    $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page->has('profile.ratings', 1));
     $this->post(route('round.update'), ['round' => 1]);
-    $this->get(route('shared-profile.show'))->assertInertia(fn ($page) => $page->has('profile.ratings', 2));
     $this->post(route('round.update'), ['round' => 2]);
     $this->actingAs($owner)->get(route('questionnaires.results', $finalistProposal->theme))->assertInertia(fn ($page) => $page
         ->has('answers', 1)->has('candidates', 2)->where('candidates.0.average', 3)->where('candidates.1.average', null));
