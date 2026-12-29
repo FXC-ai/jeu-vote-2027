@@ -41,7 +41,7 @@ it('validates a sample using shared ratings and reveals only its active members'
     $this->put(route('samples.rate_batch', $sample), ['answers' => [['proposal_id' => $second->id, 'score' => 3]]])
         ->assertRedirect(route('samples.show', $sample));
     $this->get($results)->assertForbidden();
-    $this->post(route('samples.validate', $sample), ['round' => 1])->assertRedirect(route('samples.index'));
+    $this->post(route('samples.validate', $sample), ['round' => 1])->assertRedirect($results);
     $this->get($results)->assertInertia(fn ($page) => $page->where('transversal', true)->has('answers', 2)
         ->where('answers', fn ($answers) => $answers->pluck('score', 'id')->sortKeys()->all() === [$first->id => -2, $second->id => 3]));
     $this->put(route('questionnaires.rate', [$second->theme, $second]), ['score' => 0])->assertSessionHasErrors('score');

@@ -150,7 +150,9 @@ class QuestionnaireEvaluationController extends Controller
             }
             $ratings->whereNull('locked_at')->update(['locked_at' => now()]);
 
-            return to_route($request->routeIs('samples.*') ? 'samples.index' : 'questionnaires.index')->with('status', 'Félicitations, votre questionnaire est validé.');
+            $resultsRouteName = $request->routeIs('samples.*') ? 'samples.results' : 'questionnaires.results';
+
+            return to_route($resultsRouteName, $questionnaire)->with('status', 'Félicitations, votre questionnaire est validé.');
         });
     }
 

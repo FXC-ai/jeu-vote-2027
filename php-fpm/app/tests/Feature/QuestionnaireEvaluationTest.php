@@ -24,7 +24,7 @@ it('saves and edits scores until validation locks every active proposal', functi
     $this->put($rate, ['score' => 0])->assertSessionHasNoErrors();
     $this->get(route('questionnaires.show', $theme))->assertInertia(fn ($page) => $page->where('proposals.0.score', 0));
     $this->put(route('questionnaires.rate', [$theme, $other]), ['score' => 3])->assertSessionHasNoErrors();
-    $this->post($validate, ['round' => 1])->assertRedirect(route('questionnaires.index'));
+    $this->post($validate, ['round' => 1])->assertRedirect(route('questionnaires.results', $theme));
     $this->put($rate, ['score' => 2])->assertSessionHasErrors('score');
     $this->get(route('questionnaires.show', $theme))->assertInertia(fn ($page) => $page
         ->where('proposals.0.score', 0)->where('proposals.0.locked', true)->where('proposals.1.locked', true));
