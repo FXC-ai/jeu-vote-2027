@@ -68,17 +68,16 @@ export default function Questionnaires({
             ) : (
                 <div className="mt-8 space-y-4">
                     {generalThemes.map((generalTheme, index) => (
-                        <section
-                            key={generalTheme.name}
-                            aria-labelledby={`general-theme-${index}`}
-                            className="rounded-2xl border border-stone-200 bg-white p-6"
-                        >
-                            <h2
-                                id={`general-theme-${index}`}
-                                className="text-xl font-bold"
-                            >
-                                {generalTheme.name}
-                            </h2>
+                        <>
+                            <div className="flex items-center gap-5">
+                                <h2
+                                    id={`general-theme-${index}`}
+                                    className="shrink-0 text-2xl font-semibold tracking-tight text-stone-900"
+                                >
+                                    {generalTheme.name}
+                                </h2>
+                                <div aria-hidden="true" className="h-px flex-1 bg-stone-200" />
+                            </div>
                             {!transversal && (
                                 <Progress
                                     questionnaires={generalTheme.questionnaires}
@@ -95,102 +94,86 @@ export default function Questionnaires({
                                 ) && (
                                     <Link
                                         href={themeResults(generalTheme.id)}
-                                        className="text-emerald-800 underline"
+                                        className="inline-flex items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+
                                     >
                                         Résultats du grand thème
                                     </Link>
+
                                 )}
                             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                                 {generalTheme.questionnaires.map(
                                     (questionnaire) => (
                                         <li
                                             key={questionnaire.id}
-                                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3"
+                                            className="group rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
                                         >
-                                            <span className="font-medium">
-                                                {questionnaire.status &&
-                                                questionnaire.activeProposalCount >
-                                                    0 ? (
-                                                    <Link
-                                                        className="text-emerald-800 underline"
-                                                        href={show(
-                                                            questionnaire.id,
-                                                        )}
+                                            <div className="flex items-start justify-between gap-4">
+                                                <h3 className="text-lg font-semibold leading-snug text-stone-900">
+                                                    {questionnaire.activeProposalCount > 0 && questionnaire.status ? (
+                                                        <Link
+                                                            className="rounded-sm decoration-emerald-700 decoration-2 underline-offset-4 hover:text-emerald-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+                                                            href={show(questionnaire.id)}
+                                                        >
+                                                            {transversal && questionnaire.status === 'À faire' && 'Démarrer · '}
+                                                            {transversal && questionnaire.status === 'En cours' && 'Continuer · '}
+                                                            {questionnaire.name}
+                                                        </Link>
+                                                    ) : (
+                                                        questionnaire.name
+                                                    )}
+                                                </h3>
+                                                {questionnaire.status && questionnaire.activeProposalCount > 0 && (
+                                                    <span
+                                                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${questionnaire.status === 'Terminé'
+                                                            ? 'bg-emerald-100 text-emerald-800'
+                                                            : questionnaire.status === 'En cours'
+                                                                ? 'bg-amber-100 text-amber-800'
+                                                                : 'bg-stone-100 text-stone-700'
+                                                            }`}
                                                     >
-                                                        {transversal &&
-                                                            questionnaire.status ===
-                                                                'À faire' &&
-                                                            'Démarrer · '}
-                                                        {transversal &&
-                                                            questionnaire.status ===
-                                                                'En cours' &&
-                                                            'Continuer · '}
-                                                        {questionnaire.name}
-                                                    </Link>
-                                                ) : (
-                                                    questionnaire.name
-                                                )}
-                                                {currentRound === 2 && questionnaire.activeProposalCount === 0 && (
-                                                    <span className="mt-1 block text-sm font-normal text-stone-600">
-                                                        Aucun des candidats présents au second tour ne possède de proposition dans ce questionnaire.
+                                                        {questionnaire.status}
                                                     </span>
                                                 )}
-                                            </span>
-                                            {questionnaire.status ===
-                                                'Terminé' && (
-                                                <div className="flex flex-wrap gap-3 text-emerald-800 underline">
+                                            </div>
+
+                                            {questionnaire.activeProposalCount > 0 && questionnaire.status ? (
+                                                <div className="mt-2 text-sm text-stone-600">
+                                                    <p>
+                                                        {questionnaire.rated ?? 0} / {questionnaire.activeProposalCount} réponses données
+                                                    </p>
+                                                    {questionnaire.rated !== null && (
+                                                        <progress
+                                                            className="mt-2 block h-2 w-full overflow-hidden rounded-full accent-emerald-700"
+                                                            aria-label={`Progression · ${questionnaire.name}`}
+                                                            value={questionnaire.rated}
+                                                            max={questionnaire.activeProposalCount}
+                                                        />
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p className="mt-2 text-sm text-stone-600">
+                                                    {currentRound === 2
+                                                        ? 'Aucun des candidats présents au second tour ne possède de proposition dans ce questionnaire.'
+                                                        : 'Aucune proposition à évaluer pour le moment.'}
+                                                </p>
+                                            )}
+
+                                            {questionnaire.status === 'Terminé' && (
+                                                <div className="mt-4 flex flex-wrap gap-3">
                                                     <Link
-                                                        href={results(
-                                                            questionnaire.id,
-                                                        )}
+                                                        href={results(questionnaire.id)}
+                                                        className="inline-flex items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                                                     >
-                                                        Résultats
-                                                    </Link>
-                                                    <Link
-                                                        href={
-                                                            results.url(
-                                                                questionnaire.id,
-                                                            ) + '#compare'
-                                                        }
-                                                    >
-                                                        Comparer
+                                                        Voir les résultats
                                                     </Link>
                                                 </div>
                                             )}
-                                            <span className="shrink-0 text-sm text-stone-600">
-                                                {questionnaire.status && (
-                                                    <>
-                                                        {questionnaire.status} ·{' '}
-                                                        {questionnaire.rated}{' '}
-                                                        /{' '}
-                                                    </>
-                                                )}
-                                                {
-                                                    questionnaire.activeProposalCount
-                                                }{' '}
-                                                propositions
-                                                {transversal &&
-                                                    questionnaire.rated !==
-                                                        null &&
-                                                    questionnaire.activeProposalCount >
-                                                        0 && (
-                                                        <progress
-                                                            className="block w-full"
-                                                            aria-label={`Progression · ${questionnaire.name}`}
-                                                            value={
-                                                                questionnaire.rated
-                                                            }
-                                                            max={
-                                                                questionnaire.activeProposalCount
-                                                            }
-                                                        />
-                                                    )}
-                                            </span>
                                         </li>
                                     ),
                                 )}
                             </ul>
-                        </section>
+                        </>
                     ))}
                 </div>
             )}

@@ -52,7 +52,7 @@ export default function ComparisonForm({
         <Form
             id="compare"
             {...comparisonForm(selected)}
-            className="my-6 grid max-w-lg gap-3 rounded-xl border border-stone-200 bg-white p-5"
+            className="my-6 grid max-w gap-3 rounded-xl border border-stone-200 bg-white p-5"
         >
             {({ errors, processing }) => (
                 <>

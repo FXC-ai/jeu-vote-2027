@@ -2,7 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useRef, useState, type PropsWithChildren } from 'react';
 import { Button } from '@/components/ui/button';
-import { about, dashboard, faq, home, login, logout, register } from '@/routes';
+import { about, faq, home, login, logout, register } from '@/routes';
 import { index as candidates } from '@/routes/candidates';
 import { index as contact } from '@/routes/contact';
 import { edit } from '@/routes/profile';
@@ -10,6 +10,8 @@ import { index as questionnaires } from '@/routes/questionnaires';
 import { update as changeRound } from '@/routes/round';
 import { index as samples } from '@/routes/samples';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@radix-ui/react-dropdown-menu';
+import { global as globalResults } from '@/routes/results';
+
 
 export default function PublicLayout({ children }: PropsWithChildren) {
     const { name, launchYear, auth, currentRound, availableRound } = usePage().props;
@@ -30,7 +32,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             label: 'Profil',
             links: auth.user
                 ? [
-                    { label: 'Tableau de bord', href: dashboard() },
+                    { label: 'Tableau de bord', href: globalResults() },
                     { label: 'Paramètres', href: edit() },
                     { label: 'Se déconnecter', href: logout() },
                 ]
@@ -221,7 +223,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                                 </DropdownMenuItem>}
 
                                 {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={register()}>Créer un nouveau profil</Link></DropdownMenuItem>}
-                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={dashboard()}>Tableau de bord</Link></DropdownMenuItem>}
+                                {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={globalResults()}>Tableau de bord</Link></DropdownMenuItem>}
                                 {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={edit()}>Paramètres</Link></DropdownMenuItem>}
                                 {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={logout()}>Se déconnecter</Link></DropdownMenuItem>}
                             </DropdownMenuContent>

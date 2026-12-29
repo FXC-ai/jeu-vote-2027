@@ -151,9 +151,16 @@ export default function Evaluation({
                     className="rounded-xl border border-stone-200 bg-white p-5"
                     disabled={saving || proposal.locked}
                 >
-                    <section className="mb-2 px-1 font-medium break-all">
+                    <section
+                        className={`mb-2 px-3 py-2 font-medium break-all ${errors.questionnaire && proposal.score === null
+                            ? 'rounded-lg bg-red-100 text-red-950'
+                            : ''
+                            }`}
+                    >
                         {errors.questionnaire && proposal.score === null && (
-                            <strong aria-label="Note manquante">! </strong>
+                            <strong className="mr-2 text-red-700" aria-label="Note manquante">
+                                !
+                            </strong>
                         )}
                         {proposal.text}
                     </section>
@@ -205,9 +212,19 @@ export default function Evaluation({
                     )}
                 </fieldset>
             ))}
+
             {(errors.score || errors.questionnaire) && (
-                <p role="alert">{errors.score || errors.questionnaire}</p>
+                <div
+                    role="alert"
+                    className="rounded-xl border-2 border-red-700 bg-red-50 px-5 py-4 text-base font-semibold text-red-950 shadow-sm"
+                >
+                    <p className="mb-1 text-sm font-bold uppercase tracking-wide text-red-800">
+                        Validation impossible
+                    </p>
+                    <p>{errors.score || errors.questionnaire}</p>
+                </div>
             )}
+
             {proposals.length === 0 ? (
                 <p>Aucune proposition active.</p>
             ) : (

@@ -49,18 +49,27 @@ export default function QuestionnaireResults({
             </h1>
             <ComparisonForm options={[{ ...questionnaire, transversal }]} />
 
-            <section className="mt-8 rounded-xl bg-emerald-50 p-5">
-                <h2 className="text-xl font-bold">
+            <section className="mt-8 rounded-xl border border-stone-200 bg-white p-6">
+                <h2 className="text-xl font-semibold tracking-tight text-stone-900">
                     Vos deux plus fortes affinités
                 </h2>
+
                 {podium.length === 0 ? (
-                    <p className="mt-3 text-stone-700">
-                        Aucune affinité calculable.
-                    </p>
+                    <p className="mt-4 text-stone-600">Aucune affinité calculable.</p>
                 ) : (
-                    <ol className="mt-3 list-inside list-decimal">
-                        {podium.map((name) => (
-                            <li key={name}>{name}</li>
+                    <ol className="mt-5 grid gap-3 sm:grid-cols-2">
+                        {podium.map((name, index) => (
+                            <li
+                                key={name}
+                                className="flex items-center gap-4 rounded-lg bg-stone-50 px-4 py-4"
+                            >
+                                <span className="text-sm font-semibold tabular-nums text-emerald-800">
+                                    0{index + 1}
+                                </span>
+                                <span className="text-lg font-medium text-stone-900">
+                                    {name}
+                                </span>
+                            </li>
                         ))}
                     </ol>
                 )}
