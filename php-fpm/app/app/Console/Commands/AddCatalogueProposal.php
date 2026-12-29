@@ -20,9 +20,9 @@ class AddCatalogueProposal extends Command
             'source_title' => ['required', 'string', 'max:255'],
             'source_url' => ['required', 'url:http,https'],
         ]);
+
         if ($validator->fails()) {
             $this->error($validator->errors()->first());
-
             return self::INVALID;
         }
 
