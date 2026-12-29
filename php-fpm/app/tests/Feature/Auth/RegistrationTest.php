@@ -22,7 +22,7 @@ test('new users can register', function () {
 
     $this->assertAuthenticated();
     $this->assertDatabaseHas('users', ['login' => 'mon-profil', 'email' => null]);
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('questionnaires.index', absolute: false));
 });
 
 test('registration rejects an existing login regardless of case', function () {

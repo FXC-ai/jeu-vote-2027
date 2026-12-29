@@ -3,7 +3,7 @@ import ComparisonForm, { aggregateOption } from '@/components/comparison-form';
 import CandidateCharts, {
     type CandidateResult,
 } from '@/components/candidate-charts';
-import { dashboard } from '@/routes';
+
 import { index } from '@/routes/questionnaires';
 
 type Representation = { represented: number; total: number };

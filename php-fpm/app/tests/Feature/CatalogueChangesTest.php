@@ -18,13 +18,10 @@ it('restores candidate ratings without reactivating individually withdrawn propo
 
     $this->artisan("catalogue:status proposal {$withdrawn->id} inactive")->assertSuccessful();
     $this->artisan("catalogue:status candidate {$proposal->candidate_id} inactive")->assertSuccessful();
-    $this->get(route('dashboard'))->assertInertia(fn ($page) => $page->has('ratings', 0));
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'Hors périmètre'));
 
     $this->artisan("catalogue:status candidate {$proposal->candidate_id} active")->assertSuccessful();
-    $this->get(route('dashboard'))->assertInertia(fn ($page) => $page
-        ->has('ratings', 1)->where('ratings.0.text', $proposal->text));
     $this->get(route('questionnaires.index'))->assertInertia(fn ($page) => $page
         ->where('generalThemes.0.questionnaires.0.status', 'Terminé'));
     $this->artisan("catalogue:status proposal {$withdrawn->id} active")->assertSuccessful();
@@ -166,7 +163,7 @@ it('restores results and comparisons after revalidating the shared answer from a
             'contentChanges' => $contentChanges, 'answers' => [['proposal_id' => $proposal->id, 'score' => -2]],
         ])->assertSessionMissing('catalogueChanged');
         $this->post(route('samples.validate', $sample), ['round' => 1, 'contentChanges' => $contentChanges])
-            ->assertRedirect(route('samples.index'));
+            ->assertRedirect(route('samples.results', $sample));
     }
     $this->get(route('questionnaires.results', $proposal->theme_id))->assertOk();
     $this->get($themeComparison)->assertInertia(fn ($page) => $page->where('comparison.total', 2));

@@ -46,6 +46,90 @@ type Props = {
 const percent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const signed = new Intl.NumberFormat('fr-FR', { signDisplay: 'exceptZero' });
 
+function getAffinityFeedback(affinityScore: number): {
+    message: string;
+    accentClassName: string;
+    scoreClassName: string;
+} {
+    if (affinityScore < 10) {
+        return {
+            message: 'Vos notes sont presque aux antipodes. Votre némésis politique ? À vérifier en regardant les sujets qui vous séparent.',
+            accentClassName: 'border-l-rose-800',
+            scoreClassName: 'text-rose-800',
+        };
+    }
+
+    if (affinityScore < 20) {
+        return {
+            message: 'Vos réponses sont très éloignées. C’est une belle occasion de comprendre ce qui guide l’autre profil.',
+            accentClassName: 'border-l-rose-700',
+            scoreClassName: 'text-rose-700',
+        };
+    }
+
+    if (affinityScore < 30) {
+        return {
+            message: 'L’écart reste marqué. Regardez les propositions qui pèsent le plus dans cette distance.',
+            accentClassName: 'border-l-amber-700',
+            scoreClassName: 'text-amber-700',
+        };
+    }
+
+    if (affinityScore < 40) {
+        return {
+            message: 'Vos notes divergent encore nettement. Le détail par thème peut révéler des points de rapprochement.',
+            accentClassName: 'border-l-amber-600',
+            scoreClassName: 'text-amber-700',
+        };
+    }
+
+    if (affinityScore < 50) {
+        return {
+            message: 'Vous êtes au milieu de l’échelle. Certains sujets vous éloignent; d’autres peuvent vous rapprocher.',
+            accentClassName: 'border-l-stone-500',
+            scoreClassName: 'text-stone-700',
+        };
+    }
+
+    if (affinityScore < 60) {
+        return {
+            message: 'Vos notes se rapprochent déjà. Il reste assez de différences pour nourrir une bonne discussion.',
+            accentClassName: 'border-l-stone-500',
+            scoreClassName: 'text-stone-700',
+        };
+    }
+
+    if (affinityScore < 70) {
+        return {
+            message: 'Une proximité nette se dessine, avec quelques sujets qui vous distinguent encore.',
+            accentClassName: 'border-l-emerald-700',
+            scoreClassName: 'text-emerald-800',
+        };
+    }
+
+    if (affinityScore < 80) {
+        return {
+            message: 'Vous partagez beaucoup de points de vue. Les nuances peuvent faire la différence.',
+            accentClassName: 'border-l-emerald-700',
+            scoreClassName: 'text-emerald-800',
+        };
+    }
+
+    if (affinityScore < 90) {
+        return {
+            message: 'Vos profils se ressemblent beaucoup sur les sujets comparés. Les derniers désaccords méritent un coup d’œil.',
+            accentClassName: 'border-l-emerald-800',
+            scoreClassName: 'text-emerald-900',
+        };
+    }
+
+    return {
+        message: 'Sur ce périmètre, vos notes sont presque identiques — voire parfaitement alignées.',
+        accentClassName: 'border-l-emerald-900',
+        scoreClassName: 'text-emerald-950',
+    };
+}
+
 function AnswerScale({
     answer,
     profiles,
@@ -98,12 +182,24 @@ function Results({
     const candidates = [...comparison.candidates].sort(([first], [second]) =>
         first.name.localeCompare(second.name, 'fr'),
     );
-    const metrics = {
-        Affinité: comparison.affinity,
-        Concordance: comparison.concordance,
-        Opposition: comparison.opposition,
-        'Neutralité divergente': comparison.divergentNeutrality,
-    };
+    const affinityFeedback = getAffinityFeedback(comparison.affinity);
+    const metrics = [
+        {
+            label: 'Concordance',
+            value: comparison.concordance,
+            description: 'Vos notes sont positives, négatives ou neutres toutes les deux.',
+        },
+        {
+            label: 'Opposition',
+            value: comparison.opposition,
+            description: 'L’une de vos notes est positive, l’autre négative.',
+        },
+        {
+            label: 'Neutralité divergente',
+            value: comparison.divergentNeutrality,
+            description: 'Une note est neutre, l’autre positive ou négative.',
+        },
+    ];
     const highlights = {
         'Plus forts accords': comparison.agreements,
         'Plus forts désaccords': comparison.disagreements,
@@ -136,12 +232,41 @@ function Results({
                     </ol>
                 </section>
             ))}
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {Object.entries(metrics).map(([label, value]) => (
-                    <div className="rounded-xl bg-emerald-50 p-4" key={label}>
-                        <dt>{label}</dt>
-                        <dd className="text-2xl font-bold text-emerald-900">
-                            {percent.format(value)} %
+            <section
+                className={`rounded-xl border border-stone-200 border-l-4 bg-white p-5 sm:p-6 ${affinityFeedback.accentClassName}`}
+            >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+                    <div className="max-w-2xl">
+                        <h2 className="text-sm font-semibold text-stone-700">
+                            Score d’affinité
+                        </h2>
+                        <p className="mt-2 text-sm leading-6 text-stone-700 sm:text-base">
+                            {affinityFeedback.message}
+                        </p>
+                    </div>
+                    <p
+                        className={`shrink-0 text-4xl font-bold tabular-nums ${affinityFeedback.scoreClassName}`}
+                    >
+                        {percent.format(comparison.affinity)} %
+                    </p>
+                </div>
+            </section>
+            <dl className="grid gap-3 sm:grid-cols-3">
+                {metrics.map(({ label, value, description }) => (
+                    <div
+                        className="rounded-xl border border-stone-200 bg-white p-5"
+                        key={label}
+                    >
+                        <dt className="text-sm font-semibold text-stone-700">
+                            {label}
+                        </dt>
+                        <dd className="mt-2">
+                            <p className="text-2xl font-bold tabular-nums text-stone-950">
+                                {percent.format(value)} %
+                            </p>
+                            <p className="mt-1 text-sm leading-6 text-stone-600">
+                                {description}
+                            </p>
                         </dd>
                     </div>
                 ))}
@@ -149,7 +274,7 @@ function Results({
             {Object.entries(highlights).map(([title, highlightsForMetric]) => (
                 <section key={title}>
                     <h2 className="text-xl font-bold">{title}</h2>
-                    <ul className="mt-3 grid gap-2">
+                    <ul className="mt-3 grid gap-3">
                         {highlightsForMetric.map((highlight, index) => {
                             const answer =
                                 typeof highlight === 'number'
@@ -159,18 +284,28 @@ function Results({
                                     : highlight;
                             if (!answer) return null;
                             return (
-                                <li key={index}>
-                                    {typeof highlight === 'number' ? (
-                                        <a
-                                            className="text-emerald-800 underline"
-                                            href={`#answer-${highlight}`}
-                                        >
-                                            {answer.text}
-                                        </a>
-                                    ) : (
-                                        answer.text
-                                    )}{' '}
-                                    · Écart de {answer.distance} sur 6
+                                <li
+                                    key={index}
+                                    className="rounded-xl border border-stone-200 bg-white px-4 py-4 sm:px-5"
+                                >
+                                    <p className="text-sm leading-6 text-stone-800 sm:text-base">
+                                        {typeof highlight === 'number' ? (
+                                            <a
+                                                className="font-medium text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-950"
+                                                href={`#answer-${highlight}`}
+                                            >
+                                                {answer.text}
+                                            </a>
+                                        ) : (
+                                            answer.text
+                                        )}
+                                    </p>
+                                    <p className="mt-2 text-sm text-stone-600">
+                                        Écart :{' '}
+                                        <span className="font-semibold tabular-nums text-stone-800">
+                                            {answer.distance} sur 6
+                                        </span>
+                                    </p>
                                 </li>
                             );
                         })}

@@ -40,14 +40,14 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">Mot de passe</Label>
                                 <PasswordInput
                                     id="password"
                                     required
                                     tabIndex={3}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder="Mot de passe"
                                     passwordrules={passwordRules}
                                 />
                                 <InputError message={errors.password} />
@@ -55,7 +55,7 @@ export default function Register({ passwordRules }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Confirmer mot de passe
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
@@ -63,7 +63,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder="Confirmer mot de passe"
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -78,14 +78,14 @@ export default function Register({ passwordRules }: Props) {
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
-                                Create account
+                                Créer un compte
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
+                            Déjà inscrit.e? {' '}
                             <TextLink href={login()} tabIndex={6}>
-                                Log in
+                                Se Connecter
                             </TextLink>
                         </div>
                     </>

@@ -18,7 +18,7 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('questionnaires.index', absolute: false));
 });
 
 test('users can not authenticate with invalid password', function () {
@@ -61,7 +61,7 @@ test('legacy users can sign in with their previous identifier until they choose 
     $this->post(route('login.store'), [
         'login' => 'ancien@example.com',
         'password' => 'password',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('questionnaires.index'));
 
     $this->assertAuthenticatedAs($user);
 });
