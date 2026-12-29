@@ -8,8 +8,10 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
+
 
 class ProfileController extends Controller
 {
@@ -22,6 +24,8 @@ class ProfileController extends Controller
 
         $response = Inertia::render('settings/profile', [
             'readToken' => $request->user()->profile_read_token,
+            'props' => Password::defaults()->toPasswordRulesString()
+
         ])->toResponse($request);
         $response->headers->set('Cache-Control', 'private, no-store');
 

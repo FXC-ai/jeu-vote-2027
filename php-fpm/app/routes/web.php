@@ -45,19 +45,19 @@ Route::get('/comparisons', QuestionnaireComparisonController::class)
 
 Route::middleware(['auth', 'verified'])->group(function () {
     $evaluationRoutes = static function (string $parameter): void {
-        Route::get('/{'.$parameter.'}', [QuestionnaireEvaluationController::class, 'show'])->name('show');
-        Route::get('/{'.$parameter.'}/results', QuestionnaireResultsController::class)->name('results');
-        Route::put('/{'.$parameter.'}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('rate_batch');
-        Route::put('/{'.$parameter.'}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('rate');
-        Route::post('/{'.$parameter.'}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('validate');
+        Route::get('/{' . $parameter . '}', [QuestionnaireEvaluationController::class, 'show'])->name('show');
+        Route::get('/{' . $parameter . '}/results', QuestionnaireResultsController::class)->name('results');
+        Route::put('/{' . $parameter . '}/proposals', [QuestionnaireEvaluationController::class, 'rate_batch'])->name('rate_batch');
+        Route::put('/{' . $parameter . '}/proposals/{proposal}', [QuestionnaireEvaluationController::class, 'rate'])->whereNumber('proposal')->name('rate');
+        Route::post('/{' . $parameter . '}/validate', [QuestionnaireEvaluationController::class, 'complete'])->name('validate');
     };
     Route::prefix('questionnaires')->name('questionnaires.')->whereNumber('theme')
-        ->group(fn () => $evaluationRoutes('theme'));
+        ->group(fn() => $evaluationRoutes('theme'));
     Route::prefix('questionnaires/transversaux')->name('samples.')->whereNumber('sample')
-        ->group(fn () => $evaluationRoutes('sample'));
+        ->group(fn() => $evaluationRoutes('sample'));
     Route::get('/results', AggregateResultsController::class)->name('results.global');
     Route::get('/results/themes/{generalTheme}', AggregateResultsController::class)->name('results.theme');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';

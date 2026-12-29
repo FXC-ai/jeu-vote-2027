@@ -121,7 +121,7 @@ export default function Security(props: Props) {
         </>
     );
 }
-
+/* 
 Security.layout = {
     breadcrumbs: [
         {
@@ -129,4 +129,4 @@ Security.layout = {
             href: edit(),
         },
     ],
-};
+}; */

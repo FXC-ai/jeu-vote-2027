@@ -9,7 +9,6 @@ import { edit } from '@/routes/profile';
 import { index as questionnaires } from '@/routes/questionnaires';
 import { update as changeRound } from '@/routes/round';
 import { index as samples } from '@/routes/samples';
-import { show as sharedProfile } from '@/routes/shared-profile';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@radix-ui/react-dropdown-menu';
 
 export default function PublicLayout({ children }: PropsWithChildren) {
@@ -38,7 +37,6 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                 : [
                     { label: 'Se connecter', href: login() },
                     { label: 'Créer un nouveau profil', href: register() },
-                    { label: 'Voir un profil en lecture seule', href: sharedProfile() },
                 ],
         },
         {
@@ -216,13 +214,13 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                                 {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100">
                                     <Link
                                         className="block w-full rounded-md focus-visible:outline-2 focus-visible:outline-sky-700"
+                                        onClick={() => setOpenSectionLarge(null)}
                                         href={login()}>
                                         Se Connecter
                                     </Link>
                                 </DropdownMenuItem>}
 
                                 {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={register()}>Créer un nouveau profil</Link></DropdownMenuItem>}
-                                {!auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={sharedProfile()}>Voir un profil en lecture seule</Link></DropdownMenuItem>}
                                 {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={dashboard()}>Tableau de bord</Link></DropdownMenuItem>}
                                 {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={edit()}>Paramètres</Link></DropdownMenuItem>}
                                 {auth.user && <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-3 text-base focus:bg-stone-100"><Link onClick={() => setOpenSectionLarge(null)} href={logout()}>Se déconnecter</Link></DropdownMenuItem>}

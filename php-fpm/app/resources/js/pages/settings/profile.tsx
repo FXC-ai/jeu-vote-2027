@@ -14,11 +14,15 @@ import {
 } from '@/routes/profile/token';
 import type { Auth } from '@/types';
 
+import Security from '@/pages/settings/security';
+
 type PageProps = {
     auth: Auth;
 };
 
-export default function Profile({ readToken }: { readToken: string | null }) {
+
+
+export default function Profile({ readToken, passwordRules }: { readToken: string | null; passwordRules: string }) {
     const { auth } = usePage<PageProps>().props;
 
     return (
@@ -128,7 +132,7 @@ export default function Profile({ readToken }: { readToken: string | null }) {
                     </>
                 )}
             </Form>
-
+            <Security passwordRules={passwordRules} />
             <DeleteUser />
         </>
     );
