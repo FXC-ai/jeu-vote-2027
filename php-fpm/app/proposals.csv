@@ -1,0 +1,3 @@
+candidate_id,theme_id,text,source_title,source_url,is_active
+1,1,Hello World !,tropbeau,https://monsite.com,true
+1,1,Vahiné,magnifique,https://monsite.com,true

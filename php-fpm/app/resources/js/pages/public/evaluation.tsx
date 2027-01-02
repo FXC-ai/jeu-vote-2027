@@ -74,13 +74,13 @@ export default function Evaluation({
         );
     }
 
-    function saveAnswers(batch: Answer[], validateAfterSaving: boolean) {
+    function saveAnswers(batch: Answer[], validateAfterSaving: boolean, preserveScrollPosition: boolean) {
         let readyToValidate = false;
         router.put(
             rate_batch(questionnaire.id).url,
             { answers: batch, contentChanges },
             {
-                preserveScroll: true,
+                preserveScroll: preserveScrollPosition,
                 onStart: () => setSaving(true),
                 onSuccess: (page) => {
                     setAnswers([]);
@@ -123,7 +123,7 @@ export default function Evaluation({
         if (answers.length === 0) {
             validateQuestionnaire();
         } else {
-            saveAnswers(answers, true);
+            saveAnswers(answers, true, false);
         }
     }
 
@@ -198,7 +198,7 @@ export default function Evaluation({
 
                                     setAnswers(newAnswers);
                                     if (newAnswers.length >= 5) {
-                                        saveAnswers(newAnswers, false);
+                                        saveAnswers(newAnswers, false, true);
                                     }
                                 }}
                             >
